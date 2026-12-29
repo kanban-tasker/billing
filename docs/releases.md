@@ -11,10 +11,14 @@ The Git tag identifies a release of this repository. The entries in [release-ver
 
 ## Component versions
 
-- **billing** — The Billing API uses X.Y.Z. A change to the Admin application alone need not advance the API version.
-- **billing-admin** — Billing Admin uses the full Git revision of the build. Record a new revision only when releasing a new Admin build.
+Each component has its own stable `MAJOR.MINOR.PATCH` version. The release check rejects downgrades and reports unchanged components too.
 
-The initial entries carry forward earlier release records. A store submission can still be under review. Check actual distribution records and previously reserved build numbers before publishing. Fork maintainers can start their own component history and must use their own signing credentials.
+| Component | Starting version | When preparing a release |
+| --- | --- | --- |
+| `billing` | `0.1.35` | Match the ledger to `version` in [apps/api/package.json](../apps/api/package.json). |
+| `billing-admin` | `0.1.0` | Record the version supplied by the separate Admin build. This repository does not contain the hosted Admin app. |
+
+For example, an API patch could move `billing` to `0.1.36` while `billing-admin` stays at `0.1.0`. Leave both entries unchanged for a documentation-only release. Keep the exact source revision in deployment records. The repository tag has its own sequence.
 
 ## Release automation
 
