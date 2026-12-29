@@ -6,6 +6,18 @@ Billing is a TypeScript service for product backends. It turns verified purchase
 
 **Upgrading an existing installation?** Check the [service token allowlist](docs/configuration.md#authentication) and [metering settings](docs/configuration.md#usage-and-credits) first. Entra-only now rejects local tokens. Keep credit authority set to `internal` even when exporting to Metronome.
 
+## Local integration checks
+
+After building, run the following optional checks from a clean checkout with Docker running. The test runner creates its own loopback databases, runs the existing API tests against them and stops its containers on exit. No provider credentials are used.
+
+~~~sh
+docker pull postgres:18
+docker pull redis:7.4-alpine
+node tests/disposable-integrity.mjs
+~~~
+
+The purchase suite uses a disposable database with its own migration history. It races refunds against checkout completion and repeats fulfillment for the same purchase. The other checks cover Redis expiry and retries, two compiled APIs sharing a PostgreSQL rate limit and reservation balances across processes. The first rate-limit check takes at least a minute while the database initializes. Windows skips graceful POSIX termination. Real card and store acceptance remain separate.
+
 ## Quick start
 
 Use Node.js 24 with Corepack and the repository’s pinned Yarn 4.12.0. Run these commands from the repository root in a clean checkout without `.env` files, local YAML overrides or deployment variables. Installation may need a native toolchain for `better-sqlite3`.

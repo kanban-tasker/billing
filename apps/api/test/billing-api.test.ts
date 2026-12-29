@@ -1486,7 +1486,8 @@ describe('billing api', () => {
     await request(app).post(grantUrl).send(body).expect(401);
     for (const query of ['', '?productCode=', '?productCode=%20journal', '?productCode=journal&productCode=planner',
       '?productCode=journal,planner', '?productCode[]=planner', '?productCode=journal&productCode[]=planner',
-      '?productCode=journal&productCode=journal', '?productCode=journal&productCode[alias]=planner']) {
+      '?productCode=journal&productCode=journal', '?productCode=journal&productCode[alias]=planner',
+      '?productCode=journal&productCode%5B0%5D=planner', '?productCode=journal%20', '?productCode=journal%00planner']) {
       await request(app).post(grantUrl + query).set(headers).send(body).expect(400);
       await request(app).get(summaryUrl + query).set(headers).expect(400);
       // Managed operators also have read-only audit lists across products.
