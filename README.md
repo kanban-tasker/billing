@@ -2,23 +2,13 @@
 
 Billing is a TypeScript service for product backends. It turns verified purchases into subscriptions, feature entitlements and credit balances. A worker processes provider events, checks renewals and retries deliveries. Products can share one installation while using separate catalogs and service clients.
 
-**Try it locally** with two fictional products. The demo uses in-memory SQLite and requires no cloud account, payment provider or browser. A persistent installation starts with an empty product catalog.
+[Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Catalog](docs/catalog.md) · [Configuration](docs/configuration.md) · [Operations](docs/operations.md)
 
 **Upgrading an existing installation?** Check the [service token allowlist](docs/configuration.md#authentication) and [metering settings](docs/configuration.md#usage-and-credits) first. Entra-only now rejects local tokens. Keep credit authority set to `internal` even when exporting to Metronome.
 
-## Local integration checks
-
-After building, run the following optional checks from a clean checkout with Docker running. The test runner creates its own loopback databases, runs the existing API tests against them and stops its containers on exit. No provider credentials are used.
-
-~~~sh
-docker pull postgres:18
-docker pull redis:7.4-alpine
-node tests/disposable-integrity.mjs
-~~~
-
-The purchase suite uses a disposable database with its own migration history. It races refunds against checkout completion and repeats fulfillment for the same purchase. The other checks cover Redis expiry and retries, two compiled APIs sharing a PostgreSQL rate limit and reservation balances across processes. The first rate-limit check takes at least a minute while the database initializes. Windows skips graceful POSIX termination. Real card and store acceptance remain separate.
-
 ## Quick start
+
+Try two fictional products with the same account ID. The demo uses in-memory SQLite and requires no Docker, cloud account, payment provider or browser. A persistent installation starts with an empty product catalog.
 
 Use Node.js 24 with Corepack and the repository’s pinned Yarn 4.12.0. Run these commands from the repository root in a clean checkout without `.env` files, local YAML overrides or deployment variables. Installation may need a native toolchain for `better-sqlite3`.
 
@@ -29,7 +19,7 @@ corepack yarn demo
 corepack yarn demo --apply
 ```
 
-The first demo command previews the catalog without opening a database. The second verifies the fixture, starts a temporary API on loopback, migrates the database and uses the admin API to create products, plans and scoped clients. Look for this final line.
+`corepack yarn demo` previews the catalog without opening a database. Expect two products, three plans and two local clients. Adding `--apply` verifies the fixture, starts a temporary API on loopback, migrates the in-memory database and uses the admin API to create products, plans and scoped clients. Look for this final line.
 
 ```text
 PASS - two seeds, two isolated products, repeated simulation, usage, cancellation and expiry
@@ -67,12 +57,28 @@ Keep service credentials on your backend. Your application authenticates the use
 
 ## Verify your changes
 
+After the [quick start](#quick-start), run the local checks from the repository root.
+
 ```sh
 node --test tests/*.test.mjs
 corepack yarn test
+corepack yarn typecheck
+corepack yarn lint
 ```
 
 The first command uses the compiled workspaces. The second runs the API suite. To include the PostgreSQL suite, point `INTEGRITY_DATABASE_URL` at a fresh disposable local PostgreSQL database whose name begins with `billing_integrity`. The tests create and remove private schemas. Never supply a shared or live database. The [tooling guide](docs/tooling.md) lists opt-in suites and required services.
+
+### Local integration checks
+
+With Docker running, you can exercise PostgreSQL and Redis without supplying a connection string. The test runner creates its own loopback databases, runs API tests against them and stops its containers on exit. No provider credentials are used.
+
+~~~sh
+docker pull postgres:18
+docker pull redis:7.4-alpine
+node tests/disposable-integrity.mjs
+~~~
+
+The purchase suite uses a disposable database with its own migration history. It races refunds against checkout completion and repeats fulfillment for the same purchase. The other checks cover Redis expiry and retries, two compiled APIs sharing a PostgreSQL rate limit and reservation balances across processes. The first rate-limit check takes at least a minute while the database initializes. Windows skips graceful POSIX termination. Real card and store acceptance remain separate.
 
 ## Offline payment acceptance
 
@@ -132,4 +138,4 @@ Keep the copyright and license notices. This guidance does not add conditions to
 
 [Compatibility and upgrades](COMPATIBILITY.md) · [Contributing](CONTRIBUTING.md) · [Getting help](SUPPORT.md) · [Private reporting](SECURITY.md) · [Changes](CHANGELOG.md)
 
-[License](LICENSE.txt) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[License](LICENSE.txt) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Third-party licenses](THIRD_PARTY_LICENSES.txt)
