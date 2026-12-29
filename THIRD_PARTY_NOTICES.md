@@ -2,7 +2,9 @@
 
 The [MIT license](LICENSE.txt) covers original project code. Third-party software, fonts, icons and brands retain their respective terms. Use distinct branding for independent releases.
 
-The [local patch](.yarn/patches/) to google-auth-library 11.0.0 passes the configured transport to the STS client. Preserve the modification notice and Apache-2.0 terms with it. Payment provider agreements and certificates are separate.
+The [Google auth patch](.yarn/patches/google-auth-library-npm-11.0.0-9b8f9cf5be.patch) modifies `build/src/auth/baseexternalclient.js` in `google-auth-library` 11.0.0 to forward the configured HTTP transport to the STS client. The patch includes a modification notice in the changed file. Preserve that notice, Google's copyright and the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) text with distributions. Recheck the patch and the resulting file whenever the dependency changes.
+
+The example catalog uses fictional products. Use your own product identities and provider credentials. The project license grants no rights to hosted branding, payment provider marks, agreements or certificates.
 
 ## Dependency references
 

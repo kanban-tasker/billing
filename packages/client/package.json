@@ -18,5 +18,8 @@
   "dependencies": {
     "@azure/identity": "^4.13.0",
     "@billing/types": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
   }
 }

@@ -78,7 +78,8 @@
     "node-mocks-http": "^1.17.2",
     "sinon": "^21.0.0",
     "supertest": "^7.1.4",
-    "tsx": "^4.23.1"
+    "tsx": "^4.23.1",
+    "typescript": "^5.9.3"
   },
   "private": true
 }
