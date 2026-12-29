@@ -120,6 +120,14 @@ Stop with `docker compose down` to retain data. Preserve the PostgreSQL volume a
 
 The optional linked demo uses the separate demo build stage and an in-memory SQLite catalog. It cannot target this database. The runtime stage excludes the example seeds. CI uses disposable PostgreSQL and SQLite for integration tests.
 
+## Forks and branding
+
+You can fork the repository, build locally and contribute without renaming anything. If you offer a separate billing service, please use your own name and logo. You can credit this project as the source without implying an official partnership.
+
+Use your own merchant details, domains, support contact and payment provider accounts. Make it clear to customers who bills them and handles refunds.
+
+Keep the copyright and license notices. This guidance does not add conditions to the [MIT license](LICENSE.txt).
+
 ## Project guides
 
 [Compatibility and upgrades](COMPATIBILITY.md) · [Contributing](CONTRIBUTING.md) · [Getting help](SUPPORT.md) · [Private reporting](SECURITY.md) · [Changes](CHANGELOG.md)
