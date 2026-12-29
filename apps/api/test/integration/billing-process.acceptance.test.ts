@@ -670,8 +670,10 @@ class CompiledStartupDiagnostics {
     it('drains an in-flight financial request and restarts with records intact', async function () {
       // Windows terminates processes for SIGTERM; it cannot exercise POSIX drain.
       if (process.platform === 'win32') this.skip();
-      const id = await account('draining');
-      const hold = await reserve(bases[0]!, 'draining', 'drain', 40);
+      const external = 'draining';
+      const id = await account(external);
+      const hold = await reserve(bases[0]!, external, 'drain', 40);
+      expect(hold.status).to.equal(201);
       const blocker = await db.transaction();
       await blocker('billing_accounts').where({ id }).forUpdate().first();
       const request = call(bases[0]!, '/internal/usage/commit', {
@@ -702,10 +704,22 @@ class CompiledStartupDiagnostics {
       expect((await request).status).to.equal(200);
       expect(await stopped).to.equal(0);
       const restarted = await start(Number(new URL(bases[0]!).port));
-      expect(
-        (await call(restarted, '/internal/usage/quote', { accountId: 'load-0-0', featureKey: 'ai.chat', quantity: 20 }))
-          .value.availableQuantity
-      ).to.equal(20);
+      const quote = await call(restarted, '/internal/usage/quote', {
+        accountId: external,
+        featureKey: 'ai.chat',
+        quantity: 60
+      });
+      expect(quote.status).to.equal(200);
+      expect(quote.value).to.include({ accountId: external, availableQuantity: 60, allowed: true });
+
+      // A reservation alone also reduces the available balance. Verify the durable debit.
+      const identity = { billing_account_id: id, reservation_id: hold.value.reservationId };
+      const reservation = await db('billing_usage_reservations').where(identity).first();
+      expect(reservation.status).to.equal('committed');
+      expect(Number(reservation.committed_quantity)).to.equal(40);
+      const events = await db('billing_usage_events').where(identity).select('quantity');
+      expect(events).to.have.length(1);
+      expect(Number(events[0]?.quantity)).to.equal(40);
     });
   }
 );
