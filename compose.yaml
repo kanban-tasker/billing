@@ -1,0 +1,54 @@
+name: billing-sandbox
+x-engine: &engine
+  image: ${COMPOSE_PROJECT_NAME}-engine:local
+  pull_policy: never
+  env_file: .local/compose/runtime.env
+  environment: &settings
+    DATABASE_CLIENT: pg
+    BILLING_PUBLIC_URL: http://127.0.0.1:4001
+    BILLING_BIND_HOST: 127.0.0.1
+    BILLING_CONFIG_DIR: /app
+    BILLING_CONFIG: '{"runtime":{"migrations":"explicit"}}'
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: billing
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres
+    secrets: [postgres]
+    volumes: [database:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d billing"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  migrate:
+    <<: *engine
+    build:
+      context: .
+      dockerfile: community/Dockerfile
+    command: ["dist/scripts/migrateDatabase.js"]
+    depends_on:
+      db: {condition: service_healthy}
+  api:
+    <<: *engine
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  worker:
+    <<: *engine
+    command: ["dist/worker.js"]
+    environment:
+      <<: *settings
+      BILLING_JOB_WORKER_ENABLED: "true"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+volumes:
+  database:
+secrets:
+  postgres:
+    file: ./.local/compose/postgres

@@ -1,0 +1,12 @@
+diff --git a/build/src/auth/baseexternalclient.js b/build/src/auth/baseexternalclient.js
+index daaf4f40256b5d6ed71b4e1469e3c6fb000cd7dc..8692c2018a1609155aa2bba558d3d2e99a4a61f9 100644
+--- a/build/src/auth/baseexternalclient.js
++++ b/build/src/auth/baseexternalclient.js
+@@ -130,6 +130,7 @@ class BaseExternalAccountClient extends authclient_1.AuthClient {
+         this.stsCredential = new sts.StsCredentials({
+             tokenExchangeEndpoint: this.tokenUrl,
+             clientAuthentication: this.clientAuth,
++            transporter: this.transporter,
+         });
+         this.scopes = opts.get('scopes') || [DEFAULT_OAUTH_SCOPE];
+         this.cachedAccessToken = null;

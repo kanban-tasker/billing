@@ -1,0 +1,50 @@
+{
+  "productCode": "example_boards",
+  "name": "Example Boards",
+  "plans": [
+    {
+      "planCode": "free",
+      "displayName": "Free",
+      "billingInterval": "free",
+      "entitlements": {
+        "workspace_access": true,
+        "ai_assistant": false,
+        "integrations.microsoft_todo": false,
+        "max_workspaces": 3,
+        "max_boards": 9,
+        "max_tasks": 23,
+        "max_lists": 5,
+        "max_list_items": 12,
+        "attachments.enabled": false,
+        "attachments.storage_bytes": 0
+      }
+    },
+    {
+      "planCode": "studio_monthly",
+      "displayName": "Studio",
+      "billingInterval": "month",
+      "entitlements": {
+        "workspace_access": true,
+        "ai_assistant": true,
+        "integrations.microsoft_todo": true,
+        "max_workspaces": null,
+        "max_boards": null,
+        "max_tasks": null,
+        "max_lists": null,
+        "max_list_items": null,
+        "attachments.enabled": true,
+        "attachments.storage_bytes": 536870912,
+        "usage.ai_credits.monthly": 17
+      }
+    },
+    {
+      "planCode": "studio_pack",
+      "displayName": "Studio pack",
+      "billingInterval": "one_time",
+      "purchaseEntitlementPolicy": "revoke_on_full_refund",
+      "entitlements": {
+        "usage.ai_credits.topup": 6
+      }
+    }
+  ]
+}

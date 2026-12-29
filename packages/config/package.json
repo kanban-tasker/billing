@@ -1,0 +1,33 @@
+{
+  "name": "@billing/config",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "cross-env NODE_OPTIONS=--conditions=development mocha --require tsx \"test/**/*.test.ts\"",
+    "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\""
+  },
+  "dependencies": {
+    "inversify": "^8.1.0",
+    "js-yaml": "^5.2.2",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/chai": "^5.2.3",
+    "@types/mocha": "^10.0.10",
+    "chai": "^6.2.1",
+    "cross-env": "^10.1.0",
+    "mocha": "12.0.3",
+    "tsx": "^4.23.1"
+  }
+}

@@ -1,0 +1,88 @@
+import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:net';
+import { promisify } from 'node:util';
+import { setTimeout as delay } from 'node:timers/promises';
+import knex from 'knex';
+
+const command = promisify(execFile);
+
+export interface RestartServerDependencies {
+  docker: (...arguments_: string[]) => Promise<void>;
+  loopbackPort: () => Promise<number>;
+  waitForServer: (url: string) => Promise<void>;
+}
+
+const defaultDependencies: RestartServerDependencies = {
+  docker: async (...arguments_) => {
+    await command('docker', arguments_, { timeout: 60000 });
+  },
+  loopbackPort,
+  waitForServer
+};
+
+// Own a separate server, not the shared integration server or retained services.
+export async function disposableRestartServer(dependencies = defaultDependencies) {
+  const name = 'billing-limiter-restart-' + randomUUID();
+  const port = await dependencies.loopbackPort();
+  const { docker, waitForServer } = dependencies;
+  let created = false;
+
+  const cleanup = async () => {
+    if (!created) return;
+
+    await docker('rm', '-f', '-v', name);
+    created = false;
+  };
+
+  try {
+    await docker('create', '--name', name, '-e', 'POSTGRES_USER=billing_test',
+      '-e', 'POSTGRES_PASSWORD=disposable-local-only', '-e', 'POSTGRES_DB=billing_integrity_restart',
+      '-p', `127.0.0.1:${port}:5432`, 'postgres:18-alpine');
+    created = true;
+
+    await docker('start', name);
+
+    const url = `postgresql://billing_test:disposable-local-only@127.0.0.1:${port}/billing_integrity_restart`;
+    await waitForServer(url);
+
+    return {
+      url,
+      cleanup,
+      restart: async () => {
+        await docker('restart', name);
+        await waitForServer(url);
+      }
+    };
+  } catch (error) {
+    try {
+      await cleanup();
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'Owned PostgreSQL startup and cleanup failed.');
+    }
+
+    throw error;
+  }
+}
+
+async function loopbackPort(): Promise<number> {
+  const server = createServer();
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  if (!address || typeof address === 'string') throw new Error('Owned PostgreSQL port invalid.');
+  return address.port;
+}
+
+async function waitForServer(url: string): Promise<void> {
+  const database = knex({ client: 'pg', connection: url, pool: { min: 0, max: 1 }, acquireConnectionTimeout: 500 });
+  try {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (await database.raw('SELECT 1').then(() => true).catch(() => false)) return;
+      await delay(100);
+    }
+    throw new Error('Owned PostgreSQL startup deadline exceeded.');
+  } finally {
+    await database.destroy();
+  }
+}

@@ -1,0 +1,49 @@
+name: Community verification
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: corepack enable
+      - run: corepack yarn install --immutable
+      - run: corepack yarn lint
+        env:
+          NODE_OPTIONS: --max-old-space-size=3072
+      - run: corepack yarn typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=3072
+      - run: corepack yarn build
+      - run: node --test tests/*.test.mjs
+      - run: corepack yarn demo
+      - run: corepack yarn demo --apply
+      - name: Test SQLite and disposable PostgreSQL
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          docker run -d --name integrity -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD -e POSTGRES_DB=billing_integrity_ci postgres:18
+          timeout 90 bash -c 'until docker exec integrity pg_isready -h 127.0.0.1 -U postgres; do sleep 2; done'
+          export INTEGRITY_DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@127.0.0.1:5432/billing_integrity_ci"
+          corepack yarn test
+      - name: Check API, migration and worker
+        run: |
+          pwsh -File community/New-Sandbox.ps1
+          docker compose up --build -d --wait --wait-timeout 150
+          docker compose exec -T api node -e "fetch('http://127.0.0.1:4001/ready').then(r=>process.exit(r.ok?0:1))"
+          docker compose ps --status running --services | grep -Fx worker

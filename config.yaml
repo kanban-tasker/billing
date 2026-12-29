@@ -1,0 +1,121 @@
+nodeEnv: ${NODE_ENV:-development}
+
+http:
+  host: ${BILLING_BIND_HOST:-127.0.0.1}
+  port: ${PORT:-4001}
+  publicUrl: ${BILLING_PUBLIC_URL:-http://localhost:4001}
+  corsOrigins:
+    - ${BILLING_ADMIN_ORIGIN:-http://localhost:5174}
+    - http://localhost:5173
+    - http://localhost:5175
+    - http://127.0.0.1:5173
+    - http://127.0.0.1:5174
+    - http://127.0.0.1:5175
+
+database:
+  client: ${DATABASE_CLIENT:-sqlite}
+  sqlite:
+    filename: ${SQLITE_FILENAME:-data/billing.dev.db}
+  postgres:
+    connectionString: ${DATABASE_URL:-}
+    ssl:
+      enabled: ${PG_SSL_ENABLED:-false}
+      rejectUnauthorized: ${PG_SSL_REJECT_UNAUTHORIZED:-true}
+
+auth:
+  providers:
+    - local
+    - entra
+  local:
+    issuer: ${BILLING_LOCAL_ISSUER:-http://localhost:4001}
+    audience: ${BILLING_LOCAL_AUDIENCE:-billing-api}
+    tokenSecret: ${BILLING_LOCAL_TOKEN_SECRET:-dev-only-change-me}
+    tokenTtlSeconds: ${BILLING_LOCAL_TOKEN_TTL_SECONDS:-900}
+
+admin:
+  authMode: ${ADMIN_AUTH_MODE:-local-dev}
+  devToken: ${ADMIN_DEV_TOKEN:-dev-admin-token}
+
+entra:
+  enabled: ${ENTRA_ENABLED:-false}
+  tenantId: ${ENTRA_TENANT_ID:-}
+  audience: ${ENTRA_AUDIENCE:-api://<billing-api-client-id>}
+
+stripe:
+  enabled: ${STRIPE_ENABLED:-false}
+  secretKey: ${STRIPE_SECRET_KEY:-}
+  webhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
+
+paypal:
+  enabled: ${PAYPAL_ENABLED:-false}
+  environment: ${PAYPAL_ENVIRONMENT:-sandbox}
+  baseUrl: ${PAYPAL_BASE_URL:-https://api-m.sandbox.paypal.com}
+  webBaseUrl: ${PAYPAL_WEB_BASE_URL:-https://www.sandbox.paypal.com}
+  clientId: ${PAYPAL_CLIENT_ID:-}
+  clientSecret: ${PAYPAL_CLIENT_SECRET:-}
+  webhookId: ${PAYPAL_WEBHOOK_ID:-}
+
+apple:
+  enabled: ${APPLE_IAP_ENABLED:-false}
+  bundleId: ${APPLE_BUNDLE_ID:-}
+  keyId: ${APPLE_IAP_KEY_ID:-}
+  issuerId: ${APPLE_IAP_ISSUER_ID:-}
+  privateKey: ${APPLE_IAP_PRIVATE_KEY:-}
+  privateKeyBase64: ${APPLE_IAP_PRIVATE_KEY_BASE64:-}
+  privateKeyPath: ${APPLE_IAP_PRIVATE_KEY_PATH:-}
+  rootCertificatePaths: []
+  appAppleId: ${APPLE_APP_APPLE_ID:-}
+  enableOnlineChecks: ${APPLE_IAP_ENABLE_ONLINE_CHECKS:-true}
+
+logging:
+  level: ${LOG_LEVEL:-info}
+
+telemetry:
+  enabled: ${OTEL_ENABLED:-false}
+  exporter: ${OTEL_EXPORTER_MODE:-otlp}
+  serviceName: ${OTEL_SERVICE_NAME:-billing-api}
+  serviceVersion: ${OTEL_SERVICE_VERSION:-0.1.0}
+  tracesUrl: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-http://localhost:4318/v1/traces}
+  metricsUrl: ${OTEL_EXPORTER_OTLP_METRICS_ENDPOINT:-http://localhost:4318/v1/metrics}
+  metricsIntervalMs: ${OTEL_METRICS_INTERVAL_MS:-10000}
+
+billing:
+  jobs:
+    reconciliation:
+      enabled: ${BILLING_RECONCILIATION_ENABLED:-false}
+      intervalMinutes: ${BILLING_RECONCILIATION_INTERVAL_MINUTES:-60}
+    checkoutMaintenance:
+      enabled: ${BILLING_CHECKOUT_MAINTENANCE_ENABLED:-false}
+      intervalMinutes: ${BILLING_CHECKOUT_MAINTENANCE_INTERVAL_MINUTES:-15}
+
+usage:
+  enabled: ${BILLING_USAGE_ENABLED:-true}
+  authority: ${BILLING_USAGE_AUTHORITY:-internal}
+  sink: ${BILLING_USAGE_SINK:-none}
+  reservationTtlSeconds: ${BILLING_USAGE_RESERVATION_TTL_SECONDS:-300}
+  defaultMeter: ${BILLING_USAGE_DEFAULT_METER:-ai_credits}
+  metronome:
+    enabled: ${METRONOME_ENABLED:-false}
+    bearerToken: ${METRONOME_API_KEY:-}
+    webhookSecret: ${METRONOME_WEBHOOK_SECRET:-}
+    baseUrl: ${METRONOME_BASE_URL:-https://api.metronome.com}
+    ingestBatchSize: ${METRONOME_INGEST_BATCH_SIZE:-500}
+    ingestFlushIntervalMs: ${METRONOME_INGEST_FLUSH_INTERVAL_MS:-5000}
+
+productEvents:
+  enabled: ${PRODUCT_EVENTS_ENABLED:-false}
+  delivery:
+    batchSize: ${PRODUCT_EVENTS_DELIVERY_BATCH_SIZE:-20}
+    maxAttempts: ${PRODUCT_EVENTS_DELIVERY_MAX_ATTEMPTS:-8}
+    retryBackoffMs: ${PRODUCT_EVENTS_DELIVERY_RETRY_BACKOFF_MS:-30000}
+  subscribers: []
+
+jobs:
+  queue:
+    provider: ${BILLING_JOB_QUEUE_PROVIDER:-database}
+    name: ${BILLING_JOB_QUEUE_NAME:-billing}
+    redisUrl: ${BILLING_REDIS_URL:-}
+    workerEnabled: ${BILLING_JOB_WORKER_ENABLED:-false}
+    pollIntervalMs: ${BILLING_JOB_POLL_INTERVAL_MS:-5000}
+    concurrency: ${BILLING_JOB_CONCURRENCY:-5}
+    retryBackoffMs: ${BILLING_JOB_RETRY_BACKOFF_MS:-5000}

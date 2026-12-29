@@ -1,0 +1,10 @@
+import knex from 'knex';
+import { JobDao } from '../../../src/modules/jobs/infrastructure/persistence/JobDao.js';
+const schema = process.env.INTEGRITY_SCHEMA;
+if (!schema?.startsWith('ownership_')) throw new Error('Disposable ownership schema required.');
+const db = knex({ client: 'pg', connection: process.env.INTEGRITY_DATABASE_URL!, searchPath: [schema], pool: { min: 0, max: 2 } });
+const dao = new JobDao(db);
+const [claim] = await dao.claimDue('billing', 'child', 1);
+if (!claim) throw new Error('No fixture job available.');
+process.send?.(claim);
+process.on('message', () => { void dao.complete(claim).then(result => process.send?.(result)); });

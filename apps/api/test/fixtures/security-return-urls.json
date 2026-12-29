@@ -1,0 +1,187 @@
+{
+  "destinations": [
+    "https://cloud.notes.example.invalid/account",
+    "https://api.notes.example.invalid/billing/checkout/return",
+    "org.example.notes://billing/checkout/success",
+    "org.example.notes://billing/portal/return",
+    "http://localhost:5173/account"
+  ],
+  "cases": [
+    {
+      "url": "https://api.notes.example.invalid/billing/checkout/return?result=success&provider=stripe&session_id={CHECKOUT_SESSION_ID}&billingAttempt=00112233445566778899aabbccddeeff",
+      "allowed": true
+    },
+    {
+      "url": "https://api.notes.example.invalid/billing/checkout/return?result=cancel&billingAttempt=00112233445566778899aabbccddeeff",
+      "allowed": true
+    },
+    {
+      "url": "org.example.notes://billing/checkout/success?billingAttempt=00112233445566778899aabbccddeeff",
+      "allowed": true
+    },
+    {
+      "url": "org.example.notes://billing/portal/return?billingAttempt=00112233445566778899aabbccddeeff",
+      "allowed": true
+    },
+    {
+      "url": "org.example.notes://billing/portal/return?billingAttempt=0112233445566778899aabbccddeeff",
+      "allowed": false
+    },
+    {
+      "url": "org.example.notes://billing/portal/return?billingAttempt=00112233445566778899aabbccddeeff0",
+      "allowed": false
+    },
+    {
+      "url": "org.example.notes://billing/portal/return?billingAttempt=00112233445566778899AABBCCDDEEFF",
+      "allowed": false
+    },
+    {
+      "url": "org.example.notes://billing/portal/return?billingAttempt=",
+      "allowed": false
+    },
+    {
+      "url": "org.example.notes://billing/portal/return?billingAttempt=00112233445566778899aabbccddeeff%0a",
+      "allowed": false
+    },
+    {
+      "url": "org.example.notes://billing/portal/return?billingAttempt=00112233445566778899aabbccddeeff%250a",
+      "allowed": false
+    },
+    {
+      "url": "org.example.notes://billing/portal/return?billingAttempt=https://evil.example",
+      "allowed": false
+    },
+    {
+      "url": "org.example.notes://billing/portal/return?billingAttempt=00112233445566778899aabbccddeeff&billingAttempt=00112233445566778899aabbccddeeff",
+      "allowed": false
+    },
+    {
+      "url": "org.example.notes://billing/portal/return?%62illingAttempt=00112233445566778899aabbccddeeff",
+      "allowed": false
+    },
+    {
+      "url": "https://evil.example/billing/checkout/return?billingAttempt=00112233445566778899aabbccddeeff",
+      "allowed": false
+    },
+    {
+      "url": "org.example.notes.staging://billing/portal/return?billingAttempt=00112233445566778899aabbccddeeff",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/account?checkout=success&provider=stripe&kind=topup&session_id={CHECKOUT_SESSION_ID}",
+      "allowed": true
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/account?checkout=cancel&provider=stripe&kind=subscription",
+      "allowed": true
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/account?billing_portal=return",
+      "allowed": true
+    },
+    {
+      "url": "https://api.notes.example.invalid/billing/checkout/return?result=success&provider=stripe&session_id=cs_test_123&return_to=ai_assistant",
+      "allowed": true
+    },
+    {
+      "url": "org.example.notes://billing/checkout/success?provider=stripe&session_id=cs_test_123",
+      "allowed": true
+    },
+    {
+      "url": "org.example.notes://billing/portal/return",
+      "allowed": true
+    },
+    {
+      "url": "http://localhost:5173/account?checkout=cancel",
+      "allowed": true
+    },
+    {
+      "url": "https://evil.example/account",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid.evil.example/account",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid:444/account",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/arbitrary",
+      "allowed": false
+    },
+    {
+      "url": "http://cloud.notes.example.invalid/account",
+      "allowed": false
+    },
+    {
+      "url": "javascript:alert(1)",
+      "allowed": false
+    },
+    {
+      "url": "https://u:p@cloud.notes.example.invalid/account",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/account#",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/a/../account",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/%61ccount",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/account?provider=stripe&provider=paypal",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/account?next=https://evil.example",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/account?%70rovider=stripe",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/account?checkout=success%0a",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/account?checkout=success%250a",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/account?provider=stripe+",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/account?session_id=%ZZ",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid/account?return_to=evil",
+      "allowed": false
+    },
+    {
+      "url": "https://staging.notes.example.invalid/account",
+      "allowed": false
+    },
+    {
+      "url": "org.example.notes.staging://billing/portal/return",
+      "allowed": false
+    },
+    {
+      "url": "https://cloud.notes.example.invalid\\@evil.example/account",
+      "allowed": false
+    },
+    {
+      "url": "http://localhost:5174/account",
+      "allowed": false
+    }
+  ]
+}

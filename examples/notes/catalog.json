@@ -1,0 +1,4 @@
+{
+  "example_notes": {"free":{"example_exports":2},"plus":{"example_exports":11}},
+  "example_boards": {"free":{"workspace_access":true,"ai_assistant":false,"max_workspaces":3,"max_boards":9,"max_tasks":23,"max_lists":5,"max_list_items":12,"attachments.enabled":false,"attachments.storage_bytes":0}}
+}
