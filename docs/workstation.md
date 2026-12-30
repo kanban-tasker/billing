@@ -7,22 +7,58 @@
 | Connect an independent product | Run Billing separately. Register the product, service client, trusted event receiver and return destinations, then test the entire subscription lifecycle | Operator-owned configuration, catalog, provider mappings and service secrets |
 | Operate a hosted installation | Build from a reviewed revision, run migrations, then configure the service on the host | The same operator settings plus signing and deployment authority |
 
-## Keep configuration recoverable
+## Set up a local API once
 
-A private, access-controlled configuration repository can sit beside this checkout. Put **nonsecret** policy and per-environment settings there. Keep credentials in a secret store. A client must never receive a service credential, provider key or development admin token.
+If you only need the [in-memory demo](../README.md#quick-start), its fictional catalog needs no separate settings directory. For your own installation, keep nonsecret policy in a private directory outside this checkout and the container build context. Use a secret store for credentials.
 
-Set `BILLING_CONFIG_DIR` to the absolute directory containing your own `config.yaml` in your IDE's run configuration, service environment or ignored `apps/api/.env`. That directory replaces the search root. It does not inherit the repository YAML automatically. Use `BILLING_ENV=development` to select the suffix. Set `NODE_ENV` separately for the intended runtime behavior.
+1. Install Node 24 and Corepack. In this repository run `corepack yarn install --immutable` and `corepack yarn build`.
+2. Start a private settings directory with a copy of [config.yaml](../config.yaml). Review its defaults, leave external integrations disabled and add a `config.development.yaml` beside it for local differences. The example below keeps the API on loopback and selects local service authentication.
 
-```yaml
-# Example config.development.yaml beside your own config.yaml
-http:
-  port: 4103
-  publicUrl: http://localhost:4103
-auth:
-  providers: [local]
-```
+   ```yaml
+   http:
+     host: 127.0.0.1
+     port: 4103
+     publicUrl: http://127.0.0.1:4103
+   auth:
+     providers: [local]
+   ```
 
-For a single explicit list of files, use the application's `--config` option instead. Review the [load order](configuration.md) before combining sources. Optional files can be absent. Supply the correct environment on every process, including workers. An inherited `PORT` or `BILLING_PUBLIC_URL` overrides the file values.
+3. In the IDE run configuration or the ignored `apps/api/.env`, set the following values. Substitute the absolute path to your own directory. Run `git check-ignore apps/api/.env` before saving a local file.
+
+   ```dotenv
+   BILLING_CONFIG_DIR=/opt/example/billing-settings
+   BILLING_ENV=development
+   NODE_ENV=development
+   DATABASE_CLIENT=sqlite
+   SQLITE_FILENAME=:memory:
+   ADMIN_AUTH_MODE=local-dev
+   BILLING_JOB_WORKER_ENABLED=true
+   ```
+
+4. Supply independent random values for `ADMIN_DEV_TOKEN` and `BILLING_LOCAL_TOKEN_SECRET` through the API process environment. See [the PowerShell example](operations.md#start-a-persistent-local-api) for generating them. Its other settings use a different port and directory. Keep the local example above in a single process. The in-memory database disappears when it stops.
+5. Run `corepack yarn dev:api` or start the IDE's `dev:api` script. Check `http://127.0.0.1:4103/health` and `/ready` for HTTP 200. An unauthenticated request to `/internal/plans` should return 401. A new installation has no products until you configure a [catalog](catalog.md). Restart after changing settings.
+
+For a persistent installation, choose an isolated database and follow the [operating guide](operations.md). Give migration jobs and separate workers the same settings directory, environment and database. Only start workers for the installation you intend them to process.
+
+## Choose an environment
+
+| Intended use | `BILLING_ENV` | `NODE_ENV` | What to verify |
+| --- | --- | --- | --- |
+| Local development | `development` | `development` | A loopback API and isolated data |
+| Hosted staging | `staging` | `production` | Separate registrations, database, test providers and return destinations |
+| Hosted release | `production` | `production` | Approved product policy, production identity and [remote administrator authentication](operations.md#configure-remote-administration) |
+
+`BILLING_ENV` selects a file suffix. `NODE_ENV` selects runtime checks. A hosted process requires an explicit `HOSTING_MODE` of `active` or `passive` in production mode. Keep local administrator authentication and developer tokens out of hosted environments. A build alone does not select a deployment.
+
+The external directory **replaces** the configuration root. The loader reads `config.yaml`, the selected environment file, `config.local.yaml` and the environment-specific local file in that order. Later values win. Named `--config` files replace this search. Missing files can be skipped, so verify the actual origin. JSON overrides, individual path overrides and direct names such as `PORT` then apply in [documented order](configuration.md#loading-order). For the same variable, the inherited process environment wins over `apps/api/.env`, which wins over the root `.env`.
+
+## Connect a product or an operator site
+
+For a self-hosted product with Billing disabled, leave this service out. To enable Billing, connect the product **backend** with a scoped service client and the correct product code. Keep service credentials, provider keys and administrator tokens out of end-user apps.
+
+This checkout exposes administrator HTTP endpoints. If a managed distribution supplies a separate operator site with a `BILLING_ADMIN_SETTINGS_FILE` option, set that pointer once in the site's ignored development settings using the absolute path to its external public JSON. Follow the site's own registration and launch instructions. The API reads `BILLING_CONFIG_DIR` independently. A browser profile cannot configure products, grant operator access or enable providers.
+
+**Before contributing, including from a fork**, check `git status --short` and `git diff --cached`. Never submit local settings, personal paths, private catalogs, operator packages, registrations, databases, credentials, receipts or request traces. Use fictional examples in issues and pull requests. Keep the tracked `config.yaml` suitable for a clean installation. Use a separate checkout without protected inputs when testing unreviewed code.
 
 ## Verify a restored machine
 
