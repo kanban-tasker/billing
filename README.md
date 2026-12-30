@@ -1,5 +1,7 @@
 # Billing
 
+[Choose a configuration and recover on another machine](docs/workstation.md) · [All settings](docs/configuration.md)
+
 Billing is a TypeScript service for product backends. It turns verified purchases into subscriptions, feature entitlements and credit balances. A worker processes provider events, checks renewals and retries deliveries. Products can share one installation while using separate catalogs and service clients.
 
 [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Catalog](docs/catalog.md) · [Configuration](docs/configuration.md) · [Operations](docs/operations.md)

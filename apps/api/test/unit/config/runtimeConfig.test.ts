@@ -34,6 +34,22 @@ describe('Billing API runtime configuration', () => {
       };
     }
 
+    it('loads an external workstation profile and keeps explicit credentials and endpoints authoritative', () => {
+      write('config.yaml', 'http:\n  publicUrl: http://localhost:4001\n  port: 4101\nauth:\n  providers: [local]\n');
+      write('config.acceptance.yaml', 'http:\n  port: 4102\n');
+      const fileOnly = createBillingApiConfigService(environment());
+      expect(fileOnly.getNumber('http.port')).to.equal(4102);
+      const configured = createBillingApiConfigService(environment({
+        PORT: '4103',
+        BILLING_PUBLIC_URL: 'http://localhost:4103',
+        BILLING_LOCAL_TOKEN_SECRET: 'temporary-test-credential'
+      }));
+      expect(configured.getString('auth.local.tokenSecret')).to.equal('temporary-test-credential');
+      expect(configured.getString('http.publicUrl')).to.equal('http://localhost:4103');
+      expect(configured.getNumber('http.port')).to.equal(4103);
+      expect(fileOnly.getNumber('http.port')).to.equal(4102);
+    });
+
     it('registers the application-created service in the application container', () => {
       const service = createBillingApiConfigService(environment());
       const token = Symbol('BillingConfigService');
