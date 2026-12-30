@@ -7,12 +7,21 @@
 | Connect an independent product | Run Billing separately. Register the product, service client, trusted event receiver and return destinations, then test the entire subscription lifecycle | Operator-owned configuration, catalog, provider mappings and service secrets |
 | Operate a hosted installation | Build from a reviewed revision, run migrations, then configure the service on the host | The same operator settings plus signing and deployment authority |
 
+## Choose the right credentials
+
+| Connection | Supported options |
+| --- | --- |
+| End user to a product | The product owns user sign-in. A self-hosted product can keep its existing OIDC or direct sign-in when enabling Billing. A user's sign-in token is never a Billing service credential. |
+| Product backend to Billing | Register a scoped service client for local issuance, a mapped Microsoft Entra service identity or both. Match the [service token allowlist](configuration.md#authentication) on the API. An Entra-only installation rejects local `/oauth/token` requests. |
+| Operator to Billing | A disposable local admin token works only in development on IPv4 loopback. For remote access, configure [Microsoft Entra and Billing roles](operations.md#configure-remote-administration). Product administrator permissions are separate. |
+| Payment or store integration | Configure [Stripe, PayPal, App Store or Google Play](providers.md) for the product and channel you support. Each needs matching provider settings and catalog mappings. Metronome is an optional usage integration. None of these replaces administrator or service authentication. |
+
 ## Set up a local API once
 
 If you only need the [in-memory demo](../README.md#quick-start), its fictional catalog needs no separate settings directory. For your own installation, keep nonsecret policy in a private directory outside this checkout and the container build context. Use a secret store for credentials.
 
 1. Install Node 24 and Corepack. In this repository run `corepack yarn install --immutable` and `corepack yarn build`.
-2. Start a private settings directory with a copy of [config.yaml](../config.yaml). Review its defaults, leave external integrations disabled and add a `config.development.yaml` beside it for local differences. The example below keeps the API on loopback and selects local service authentication.
+2. Create a separate private settings repository beside this checkout, or clone a reviewed revision from your operator. A local directory also works. For a new repository, start a `billing-settings/` directory with a copy of [config.yaml](../config.yaml). Review its defaults, leave external integrations disabled and add a `config.development.yaml` beside it for local differences. Keep credentials out of that repository too. The example below keeps the API on loopback and selects local service authentication.
 
    ```yaml
    http:
@@ -37,6 +46,8 @@ If you only need the [in-memory demo](../README.md#quick-start), its fictional c
 
 4. Supply independent random values for `ADMIN_DEV_TOKEN` and `BILLING_LOCAL_TOKEN_SECRET` through the API process environment. See [the PowerShell example](operations.md#start-a-persistent-local-api) for generating them. Its other settings use a different port and directory. Keep the local example above in a single process. The in-memory database disappears when it stops.
 5. Run `corepack yarn dev:api` or start the IDE's `dev:api` script. Check `http://127.0.0.1:4103/health` and `/ready` for HTTP 200. An unauthenticated request to `/internal/plans` should return 401. A new installation has no products until you configure a [catalog](catalog.md). Restart after changing settings.
+
+The API reads this directory directly at startup. After checking out another settings revision, restart the process. On another machine, recreate the pointer using the new absolute path. Keep each installation's settings in its own directory so local overrides cannot cross environments.
 
 For a persistent installation, choose an isolated database and follow the [operating guide](operations.md). Give migration jobs and separate workers the same settings directory, environment and database. Only start workers for the installation you intend them to process.
 
