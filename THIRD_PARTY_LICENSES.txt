@@ -895,7 +895,7 @@ isexe 4.0.0 (License)
 lru-cache 11.6.6 (License)
 minipass 7.1.3 (License)
 path-scurry 3.0.3 (License)
-tar 8.1.6 (License)
+tar 8.2.3 (License)
 ========================================================================
 
 # Blue Oak Model License
