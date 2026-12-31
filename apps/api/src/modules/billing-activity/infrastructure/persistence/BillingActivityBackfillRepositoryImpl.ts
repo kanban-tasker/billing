@@ -1,3 +1,6 @@
+import { creditGrantActivity } from '../../../usage/application/CreditGrantHistory.js';
+import { toCreditGrant } from '../../../usage/infrastructure/persistence/UsageMappers.js';
+import { categoryToActivityType, isGrantEntry } from '../../domain/TimelineProjection.js';
 import type { BillingActivityType, BillingProvider } from '@billing/types';
 import type { Knex } from 'knex';
 import { inject, injectable } from 'inversify';
@@ -20,6 +23,7 @@ export class BillingActivityBackfillRepositoryImpl implements BillingActivityBac
       payment_attempts: await this.paymentAttempts(),
       provider_events: await this.providerEvents(),
       reconciliation_runs: await this.reconciliationRuns(),
+      credit_grants: await this.missingGrants(),
       timeline_events: await this.timelineEvents()
     };
   }
@@ -213,8 +217,26 @@ export class BillingActivityBackfillRepositoryImpl implements BillingActivityBac
     }));
   }
 
+  private async missingGrants(): Promise<BillingActivityInput[]> {
+    // Never replay fulfillment or rebuild a quantity from free-form timeline text.
+    const rows = await this.db('billing_credit_grants as g')
+      .join('billing_accounts as a', join => {
+        join.on('a.id', 'g.billing_account_id').andOn('a.product_code', 'g.product_code').onNull('a.deleted_at');
+      })
+      .whereNotExists(this.db('billing_activity_events as seen').select('seen.id')
+        .where('seen.activity_type', 'credit_grant').where('seen.related_resource_type', 'credit_grant')
+        .where('seen.product_code', this.db.ref('g.product_code')).where('seen.billing_account_id', this.db.ref('g.billing_account_id'))
+        .whereRaw("seen.related_resource_id = cast(g.id as text) and seen.event_type = 'credit_grant.' || g.grant_type"))
+      .select('g.*', 'a.external_account_id as external_account_id');
+    return rows.map(row => {
+      const grant = toCreditGrant(row);
+      return { ...creditGrantActivity(grant), occurredAt: new Date(grant.createdAt), insertOnly: true };
+    });
+  }
+
   private async timelineEvents(): Promise<BillingActivityInput[]> {
-    const rows = await this.db('billing_account_timeline_events').orderBy('event_time', 'desc');
+    const events = await this.db('billing_account_timeline_events').orderBy('event_time', 'desc');
+    const rows = events.filter(row => !isGrantEntry(row.category, row.event_type, row.related_resource_type, row.related_resource_id));
     return rows.map((row) => ({
       dedupeKey: [
         row.provider ?? 'billing',
@@ -282,16 +304,4 @@ function canonicalLifecycleStatus(lifecycleType: string, value: unknown): string
   const status = String(value ?? '').toLowerCase();
   if (lifecycleType === 'refund' && (status === 'succeeded' || status === 'completed')) return 'refunded';
   return status || 'recorded';
-}
-
-function categoryToActivityType(category: string): BillingActivityType {
-  if (category === 'purchase' || category === 'payment') return 'payment';
-  if (category === 'refund') return 'refund';
-  if (category === 'dispute') return 'dispute';
-  if (category === 'subscription') return 'subscription';
-  if (category === 'checkout') return 'checkout';
-  if (category === 'reconciliation') return 'reconciliation';
-  if (category === 'webhook') return 'webhook';
-  if (category === 'apple_transaction') return 'apple_transaction';
-  return 'payment';
 }

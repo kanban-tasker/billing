@@ -10,6 +10,6 @@ import { TimelineDao } from '../../../timeline/infrastructure/persistence/Timeli
 export async function grantCreditsWithHistory(db: Knex.Transaction, input: UsageGrantInput) {
   const grant = toCreditGrant(await new UsageDao(db).grantCredits(input));
   await new BillingActivityRepositoryImpl(new BillingActivityDao(db)).record(creditGrantActivity(grant));
-  await new TimelineDao(db).appendForResourceOnce(creditGrantTimeline(grant));
+  await new TimelineDao(db).append(creditGrantTimeline(grant));
   return grant;
 }

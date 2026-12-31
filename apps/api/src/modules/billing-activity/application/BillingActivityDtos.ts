@@ -1,6 +1,8 @@
 import type { BillingActivityType, BillingProvider } from '@billing/types';
 
 export interface BillingActivityInput {
+  /** A backfill must never overwrite a live activity that won a concurrent insert. */
+  insertOnly?: boolean;
   dedupeKey?: string | undefined;
   productCode?: string | null | undefined;
   billingAccountId?: number | null | undefined;

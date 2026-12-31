@@ -1,3 +1,4 @@
+import type { Knex } from 'knex';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -137,6 +138,7 @@ for (const client of ['sqlite', 'pg'] as const) {
         expect((await current()).status).to.equal('canceled');
         expect(await db('billing_subscriptions')).to.have.length(1);
         expect(await db('billing_credit_grants').where({ product_code: 'notes' })).to.have.length(2);
+        await assertGrantHistory(db, 'monthly_subscription', 2);
         await deliver('evt_repurchase', 'created', 0, false, 'sub_new');
         const replacement = () => db('billing_subscriptions').where({ provider_subscription_id: 'sub_new' }).first();
         expect((await replacement()).status).to.equal('active');
@@ -145,6 +147,7 @@ for (const client of ['sqlite', 'pg'] as const) {
         await deliver('evt_prior_term', 'updated', 0, false, 'sub_new');
         expect((await replacement()).status).to.equal('canceled');
         expect(await db('billing_credit_grants').where({ product_code: 'notes' })).to.have.length(3);
+        await assertGrantHistory(db, 'monthly_subscription', 3);
         expect(await db('billing_credit_grants').where({ product_code: 'boards' })).to.have.length(0);
       } finally {
         await dispose();
@@ -183,10 +186,21 @@ for (const client of ['sqlite', 'pg'] as const) {
         expect(purchase.status).to.equal('refunded');
         expect(Number(purchase.refunded_amount)).to.equal(500);
         expect(await db('billing_credit_grants')).to.have.length(1);
+        await assertGrantHistory(db, 'purchased_topup', 1);
         expect(Number((await db('billing_credit_grants').where({ id: grant.id }).first()).remaining_amount)).to.equal(0);
       } finally {
         await dispose();
       }
     });
   });
+}
+
+async function assertGrantHistory(db: Knex, kind: string, count: number) {
+  const where = { product_code: 'notes', event_type: 'credit_grant.' + kind };
+  const entries = await db('billing_account_timeline_events').where(where);
+  const feed = await db('billing_activity_events').where(where);
+  expect(entries).to.have.length(count);
+  expect(feed).to.have.length(count);
+  expect(feed.every(row => row.activity_type === 'credit_grant')).to.equal(true);
+  expect(new Set(feed.map(row => row.related_resource_id)).size).to.equal(count);
 }
