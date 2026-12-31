@@ -1,6 +1,8 @@
 import type { BillingActivityType, BillingProvider } from '@billing/types';
 
 export interface BillingActivityInput {
+  /** Keep the first persisted event when a delivery retry or repair races it. */
+  insertOnly?: boolean;
   dedupeKey?: string | undefined;
   productCode?: string | null | undefined;
   billingAccountId?: number | null | undefined;

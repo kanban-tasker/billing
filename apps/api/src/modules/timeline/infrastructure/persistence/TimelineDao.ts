@@ -1,3 +1,4 @@
+import { isGrantEntry } from '../../../billing-activity/domain/TimelineProjection.js';
 import { ProviderOperationExecutionContextImpl } from '../../../providers/infrastructure/ProviderOperationExecutionContextImpl.js';
 import { WorkLeaseDao } from '../../../jobs/infrastructure/persistence/WorkLeaseDao.js';
 import type { Knex } from 'knex';
@@ -9,16 +10,6 @@ import type { TimelineEventInput, TimelineFilters } from '../../application/Time
 @injectable()
 export class TimelineDao {
   constructor(@inject(TYPES.Knex) private readonly db: Knex) {}
-
-  async appendForResourceOnce(input: TimelineEventInput): Promise<void> {
-    const existing = await this.db('billing_account_timeline_events').where({
-      product_code: input.productCode, billing_account_id: input.billingAccountId,
-      event_type: input.eventType, related_resource_type: input.relatedResourceType,
-      related_resource_id: String(input.relatedResourceId)
-    }).first('id');
-    if (!existing) await this.append({...input, deduplicationKey:
-      [input.productCode,input.billingAccountId,input.eventType,input.relatedResourceType,input.relatedResourceId].join(':')});
-  }
 
   async append(input: TimelineEventInput): Promise<Record<string, unknown>> {
     const operation = ProviderOperationExecutionContextImpl.current();
@@ -38,6 +29,20 @@ export class TimelineDao {
   }
 
   private async insertTimelineEvent(input: TimelineEventInput): Promise<number> {
+    if (isGrantEntry(input.category, input.eventType, input.relatedResourceType, input.relatedResourceId)
+      && input.billingAccountId != null) {
+      // Reuse legacy entries even when the provider used a different claim or no key.
+      // New concurrent writers use the same unique key as transactional fulfillment.
+      const existing = await this.db('billing_account_timeline_events').where({
+        product_code: input.productCode, billing_account_id: input.billingAccountId,
+        category: input.category, event_type: input.eventType, related_resource_type: input.relatedResourceType,
+        related_resource_id: String(input.relatedResourceId)
+      }).first('id');
+      if (existing) return Number(existing.id);
+      input = { ...input, deduplicationKey: [
+        input.productCode, input.billingAccountId, input.eventType, input.relatedResourceType, input.relatedResourceId
+      ].join(':') };
+    }
     const row = this.toTimelineRow(input);
     try {
       return await this.insertRow(row, input.deduplicationKey);

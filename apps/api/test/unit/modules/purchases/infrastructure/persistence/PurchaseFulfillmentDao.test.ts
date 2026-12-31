@@ -206,7 +206,12 @@ describe('PurchaseFulfillmentDao', function () {
       const credits = await db('billing_credit_grants');
       expect(credits).to.have.length(1);
       expect(Number(credits[0].remaining_amount)).to.equal(125);
-      expect(await db('billing_account_timeline_events')).to.have.length(1);
+      const events = await db('billing_account_timeline_events').pluck('event_type');
+      expect(events).to.have.members(['stripe.checkout.finalized', 'credit_grant.purchased_topup']);
+      const activities = await db('billing_activity_events');
+      expect(activities).to.have.length(1);
+      expect(activities[0]).to.include({ activity_type: 'credit_grant', event_type: 'credit_grant.purchased_topup' });
+      expect(Number(activities[0].amount)).to.equal(500);
     });
     it('preserves partial-refund and manual-review retained grants without new fulfillment', async () => {
       await fulfill(); await refund(100);
@@ -232,7 +237,7 @@ describe('PurchaseFulfillmentDao', function () {
     it('rolls back purchase, grants, credits and checkout when durable event creation fails; retry recovers', async () => {
       try { await new PurchaseFulfillmentDao(db).fulfill(input, async () => { throw new Error('injected outbox failure'); }); expect.fail(); }
       catch (error) { expect((error as Error).message).to.equal('injected outbox failure'); }
-      for (const table of ['billing_purchases', 'billing_entitlement_grants', 'billing_credit_grants', 'billing_account_timeline_events']) expect(await db(table)).to.have.length(0);
+      for (const table of ['billing_purchases', 'billing_entitlement_grants', 'billing_credit_grants', 'billing_account_timeline_events', 'billing_activity_events']) expect(await db(table)).to.have.length(0);
       expect((await db('billing_checkout_sessions').first()).status).to.equal('created');
       expect((await fulfill()).fulfilled).to.equal(true);
     });
