@@ -21,6 +21,16 @@ Check a fictional entitlement on two products. Exercise a repeated delivery, lat
 
 ## Compatibility checks for v0.1.0
 
+From a full clone of this repository, open the exact source used for these checks in a new sibling directory. Run in Bash with an unused destination.
+
+```sh
+git fetch --no-tags origin refs/tags/v0.1.0 &&
+  test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "928692c52aa58b933273ac16698808a476d4a81d" &&
+  git worktree add --detach ../billing-v0.1.0 928692c52aa58b933273ac16698808a476d4a81d
+```
+
+If upgrading from the preceding PostgreSQL schema, this release widens the activity unit field from 12 to 120 characters. Stop the old API and worker before migration. Both will reject the new migration list on startup. Read the [upgrade and recovery procedure](docs/credit-activity.md) before changing a populated database.
+
 | Component | Counterpart | What was verified |
 | --- | --- | --- |
 | Billing 0.1.35 API and worker | PostgreSQL 18.6 | An isolated installation applied migrations through 30 and exercised backup and restore with the API and worker. |
