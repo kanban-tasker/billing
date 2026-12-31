@@ -71,6 +71,7 @@ Leave every opt-in unset for the default local pass. A flag with value `true` ca
 | `BILLING_PROCESS_STARTUP_DIAGNOSTICS`, `BILLING_PROCESS_STARTUP_PHASE_DIAGNOSTICS` | Capture startup timing for the process suite. |
 | `BILLING_RUN_DEFAULT_LEASE_ACCEPTANCE` | Additional lease interruption checks on supported non-Windows hosts. |
 | `BILLING_RUN_POSTGRES_RESTART_ACCEPTANCE`, `BILLING_RUN_POSTGRES_TLS_ACCEPTANCE` | Dedicated PostgreSQL restart or TLS exercises. Never use a shared server. |
+| `BILLING_TEST_DOCKER_CLI` | Optional for the separate PostgreSQL restart test. Set in a trusted shell to the full path of your Docker executable outside the standard installation directories. The [disposable runner](../tests/disposable-integrity.mjs) takes the path as its first argument instead. |
 | `BILLING_RUN_LOAD_ACCEPTANCE`, `BILLING_LOAD_PROFILE`, `BILLING_LOAD_LOCK_SAMPLER` | Shared-state load campaign. Profile `full` or `pressure-reproduction`. Optional lock sampling. |
 | `BILLING_RUN_COLD_READ_ACCEPTANCE` | Separate cold-read workload. See [fixture limits](../apps/api/test/integration/fixtures/cold-read-evidence.ts). |
 | `BILLING_COLD_ACCOUNTS`, `BILLING_COLD_REQUESTS_PER_SECOND`, `BILLING_COLD_RETAINED_KEYS` | Defaults 300, 50 and 0. Accounts 3–6000, rate 1–200, retained keys 0, 30000 or 90000. Twice accounts divided by rate must fit 45 seconds. |

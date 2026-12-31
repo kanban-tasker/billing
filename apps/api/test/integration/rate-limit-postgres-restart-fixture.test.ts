@@ -47,6 +47,19 @@ describe('Disposable PostgreSQL restart fixture', () => {
     expect(passwords.size).to.equal(2);
   });
 
+  it('rejects a relative restart executable before starting any server', async () => {
+    const previous = process.env.BILLING_TEST_DOCKER_CLI;
+    try {
+      process.env.BILLING_TEST_DOCKER_CLI = './docker';
+      const [result] = await Promise.allSettled([disposableRestartServer()]);
+      expect(result.status).to.equal('rejected');
+      if (result.status === 'rejected') expect(result.reason.message).to.include('absolute path');
+    } finally {
+      if (previous === undefined) delete process.env.BILLING_TEST_DOCKER_CLI;
+      else process.env.BILLING_TEST_DOCKER_CLI = previous;
+    }
+  });
+
   it('does not start a container when creation fails', async () => {
     const operations = dependencies();
     const failure = new Error('create rejected');

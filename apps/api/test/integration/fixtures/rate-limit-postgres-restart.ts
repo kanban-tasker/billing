@@ -14,16 +14,19 @@ export interface RestartServerDependencies {
   waitForServer: (url: string) => Promise<void>;
 }
 
-const defaultDependencies: RestartServerDependencies = {
-  docker: async (...arguments_) => {
-    await command(dockerCli(), arguments_, { timeout: 60000 });
-  },
-  loopbackPort,
-  waitForServer
-};
+function restartDependencies(): RestartServerDependencies {
+  const executable = dockerCli(process.env.BILLING_TEST_DOCKER_CLI);
+  return {
+    docker: async (...arguments_) => {
+      await command(executable, arguments_, { timeout: 60000 });
+    },
+    loopbackPort,
+    waitForServer
+  };
+}
 
 // Own a separate server, not the shared integration server or retained services.
-export async function disposableRestartServer(dependencies = defaultDependencies) {
+export async function disposableRestartServer(dependencies = restartDependencies()) {
   const name = 'billing-limiter-restart-' + randomUUID();
   const password = randomBytes(24).toString('hex');
   const port = await dependencies.loopbackPort();
