@@ -38,7 +38,21 @@ const dbName = 'billing_integrity_upgrade';
 const restored = 'billing_integrity_restored';
 const clients = new Set();
 const children = new Set();
-const docker = (...args) => execFileSync('docker', args, {
+// Use a trusted installation path and a local engine even when a remote context is active.
+const dockerPaths = {
+  win32: ['C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe'],
+  darwin: ['/Applications/Docker.app/Contents/Resources/bin/docker', '/opt/homebrew/bin/docker', '/usr/local/bin/docker'],
+  linux: ['/usr/bin/docker', '/usr/local/bin/docker']
+};
+const cli = dockerPaths[process.platform]?.find(path => existsSync(path));
+assert(cli, 'A standard installation of the Docker CLI is required.');
+assert(!process.env.DOCKER_HOST, 'Unset DOCKER_HOST and select a local Docker context.');
+const engine = execFileSync(cli, ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], {
+  encoding: 'utf8', timeout: 10000, stdio: ['ignore', 'pipe', 'pipe']
+}).trim();
+assert(/^(?:unix:\/\/\/[^\r\n]+|npipe:\/\/\/\/\.\/pipe\/docker(?:_engine|DesktopLinuxEngine))$/.test(engine),
+  'Select a local Docker context.');
+const docker = (...args) => execFileSync(cli, ['--host', engine, ...args], {
   encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe']
 }).trim();
 let container;

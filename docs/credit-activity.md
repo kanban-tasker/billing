@@ -25,7 +25,7 @@ Keep a backup from before the change. If recovery is needed after writes resume,
 
 ### Rehearse on disposable PostgreSQL
 
-The [upgrade exercise](../tests/postgres-activity-upgrade.mjs) covers the migration in the initial source release. It runs code from both paths supplied to it. Use trusted clean builds, a local Docker engine, Node 24 and no local settings or payment credentials. From a full clone with tags, prepare two new worktrees using the last revision before the migration and the first tagged release containing it.
+The [upgrade exercise](../tests/postgres-activity-upgrade.mjs) covers the migration in the initial source release. It runs code from both paths supplied to it. Use trusted clean builds, a local Docker engine, Node 24 and no local settings or payment credentials. Select a local socket or Docker Desktop named pipe with the Docker context and leave `DOCKER_HOST` unset. The test looks for the CLI in standard Docker Desktop, Homebrew and system installation directories. From a full clone with tags, prepare two new worktrees using the last revision before the migration and the first tagged release containing it.
 
 ```sh
 change=$(git log -1 --diff-filter=A --format=%H v0.1.0 -- apps/api/src/db/migrations/20261231000100_billing_activity_meter_units.ts)
