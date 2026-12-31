@@ -3,8 +3,7 @@ import type { PurchaseFulfillmentInput, PurchaseFulfillmentResult } from '../../
 import { PurchaseDao } from './PurchaseDao.js';
 import { CheckoutSessionDao } from '../../../checkout/infrastructure/persistence/CheckoutSessionDao.js';
 import { EntitlementGrantDao } from '../../../entitlement-grants/infrastructure/persistence/EntitlementGrantDao.js';
-import { UsageDao } from '../../../usage/infrastructure/persistence/UsageDao.js';
-import { toCreditGrant } from '../../../usage/infrastructure/persistence/UsageMappers.js';
+import { grantCreditsWithHistory } from '../../../usage/infrastructure/persistence/TransactionalCreditGrant.js';
 import { TimelineDao } from '../../../timeline/infrastructure/persistence/TimelineDao.js';
 import { toPurchase } from '../../../shared/mappers.js';
 import { conflict } from '../../../../http/errors.js';
@@ -40,9 +39,9 @@ export class PurchaseFulfillmentDao {
         productCode: input.purchase.productCode, entitlements: input.entitlements
       });
       if (input.credit) {
-        result.creditGrant = toCreditGrant(await new UsageDao(trx).grantCredits({
+        result.creditGrant = await grantCreditsWithHistory(trx, {
           ...input.credit, metadata: { ...input.credit.metadata, purchaseId: Number(row.id) }
-        }));
+        });
       }
       if (input.checkoutId !== null) await checkouts.markCompleted(input.checkoutId);
       if (checkout ? checkout.status !== 'completed' : !existing) {

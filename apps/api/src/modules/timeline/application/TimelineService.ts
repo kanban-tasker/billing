@@ -1,3 +1,4 @@
+import { categoryToActivityType, isGrantEntry } from '../../billing-activity/domain/TimelineProjection.js';
 import { createHash } from 'node:crypto';
 import type { ProviderEventExecutionContext } from '../../webhooks/domain/ProviderEventClaim.js';
 import type { TimelineEventDto } from '@billing/types';
@@ -23,7 +24,7 @@ export class TimelineService {
       input = { ...input, deduplicationKey: 'provider-event:' + createHash('sha256').update(JSON.stringify(identity)).digest('hex') };
     }
     const event = await this.timeline.append(input);
-    if (this.activity) {
+    if (this.activity && !isGrantEntry(input.category, input.eventType, input.relatedResourceType, input.relatedResourceId)) {
       await this.activity.record({
         dedupeKey: buildActivityDedupeKey(input),
         productCode: input.productCode,
@@ -50,18 +51,6 @@ export class TimelineService {
   list(filters: TimelineFilters): Promise<TimelineEventDto[]> {
     return this.timeline.list(filters);
   }
-}
-
-function categoryToActivityType(category: string) {
-  if (category === 'purchase') return 'payment';
-  if (category === 'payment') return 'payment';
-  if (category === 'refund') return 'refund';
-  if (category === 'dispute') return 'dispute';
-  if (category === 'subscription') return 'subscription';
-  if (category === 'checkout') return 'checkout';
-  if (category === 'reconciliation') return 'reconciliation';
-  if (category === 'webhook') return 'webhook';
-  return 'payment';
 }
 
 function buildActivityDedupeKey(input: TimelineEventInput): string {

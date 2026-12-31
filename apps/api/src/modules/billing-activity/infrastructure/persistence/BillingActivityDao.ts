@@ -1,3 +1,4 @@
+import { grantEvents } from '../../domain/TimelineProjection.js';
 import type { Knex } from 'knex';
 import { inject, injectable } from 'inversify';
 import { stringifyJson } from '../../../../db/knex.js';
@@ -36,10 +37,11 @@ export class BillingActivityDao {
       created_at: now,
       updated_at: now
     };
-    await this.db(TABLE)
-      .insert(row)
-      .onConflict('dedupe_key')
-      .merge({
+    const insert = this.db(TABLE).insert(row).onConflict('dedupe_key');
+    if (input.insertOnly) {
+      await insert.ignore();
+    } else {
+      await insert.merge({
         product_code: row.product_code,
         billing_account_id: row.billing_account_id,
         external_account_id: row.external_account_id,
@@ -61,6 +63,7 @@ export class BillingActivityDao {
         metadata_json: row.metadata_json,
         updated_at: now
       });
+    }
     return this.db(TABLE).where({ dedupe_key: input.dedupeKey }).first() as Promise<Record<string, unknown>>;
   }
 
@@ -77,6 +80,12 @@ export class BillingActivityDao {
       })
       .select('activity.*', { resolved_external_account_id: externalAccountId })
       .orderBy('activity.occurred_at', 'desc').limit(filters.limit ?? 500);
+    // A previous timeline writer mirrored grant entries as amount-less payments.
+    // Match both exact keys and the same account before the LIMIT. Never delete
+    // history or hide a payment if its richer, dedicated record is missing.
+    if (!filters.activityType || filters.activityType === 'payment') {
+      query.whereNotExists(this.legacyGrantMirror());
+    }
     if (filters.productCode) query.where('activity.product_code', filters.productCode);
     if (filters.billingAccountId !== undefined) query.where('activity.billing_account_id', filters.billingAccountId);
     if (filters.externalAccountId) query.whereRaw('? = ?', [externalAccountId, filters.externalAccountId]);
@@ -96,5 +105,26 @@ export class BillingActivityDao {
       });
     }
     return query;
+  }
+
+  private legacyGrantMirror() {
+    const suffix = "lower(activity.event_type || ':credit_grant:' || activity.related_resource_id)";
+    const provider = "lower(coalesce(activity.provider, 'billing'))";
+    return this.db(TABLE + ' as original').select('original.id')
+      .where('activity.activity_type', 'payment').whereIn('activity.event_type', grantEvents)
+      .where('activity.related_resource_type', 'credit_grant').where('activity.status', 'processed')
+      .whereNull('activity.amount').whereNull('activity.currency').whereNull('activity.provider_resource_id')
+      .where('activity.title', this.db.ref('activity.summary'))
+      .whereRaw("activity.dedupe_key = " + provider + " || ':payment:' || " + suffix)
+      .whereRaw("original.dedupe_key = " + provider + " || ':credit_grant:' || " + suffix)
+      .where('original.activity_type', 'credit_grant').whereNotNull('original.amount')
+      .where('original.product_code', this.db.ref('activity.product_code'))
+      .where('original.billing_account_id', this.db.ref('activity.billing_account_id'))
+      .whereRaw("coalesce(nullif(original.external_account_id, ''), account.external_account_id, '') = " +
+        "coalesce(nullif(activity.external_account_id, ''), account.external_account_id, '')")
+      .whereRaw("coalesce(original.provider, '') = coalesce(activity.provider, '')")
+      .where('original.event_type', this.db.ref('activity.event_type'))
+      .where('original.related_resource_type', this.db.ref('activity.related_resource_type'))
+      .where('original.related_resource_id', this.db.ref('activity.related_resource_id'));
   }
 }

@@ -8,6 +8,10 @@ export function creditGrantActivity(grant: UsageCreditGrantDto): BillingActivity
       billingAccountId: grant.billingAccountId,
       externalAccountId: grant.externalAccountId,
       provider: grant.sourceProvider === 'admin' || grant.sourceProvider === 'promo' ? null : grant.sourceProvider,
+      // This event describes the original allowance. A delivery retry can see
+      // an already spent grant, and must leave the first snapshot intact.
+      occurredAt: new Date(grant.createdAt),
+      insertOnly: true,
       activityType: 'credit_grant',
       eventType: `credit_grant.${grant.grantType}`,
       title: `${grant.originalAmount} ${grant.meterCode} granted`,
