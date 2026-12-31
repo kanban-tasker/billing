@@ -53,6 +53,10 @@ For a persistent installation, choose an isolated database and follow the [opera
 
 ## Choose an environment
 
+A single development installation needs only the development settings. The Staging row is an example for operators who maintain a separate pre-release service. You can choose a different suffix for that installation. Keep each service’s database, credentials, allowed origins and payment test accounts separate. Never point a fork at someone else's hosted system.
+
+For example, `BILLING_ENV=qa` reads `config.qa.yaml` when it exists. Use `NODE_ENV=production` for a deployed QA service so runtime safeguards still apply. See [the environment loading order](configuration.md#loading-order) and [deployment requirements](operations.md#choose-an-installation).
+
 | Intended use | `BILLING_ENV` | `NODE_ENV` | What to verify |
 | --- | --- | --- | --- |
 | Local development | `development` | `development` | A loopback API and isolated data |

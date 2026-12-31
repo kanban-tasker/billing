@@ -6,7 +6,7 @@ If you only want to see the lifecycle, use the [disposable demo](../README.md#qu
 
 ## Start with a new database
 
-Use PowerShell 7 at the repository root after the [build](../README.md#quick-start). Start a clean shell with no deployment settings. Pick an unused loopback port and keep this shell open for the entire exercise. Run only one writer. These steps deliberately stop if an existing database is selected.
+Use PowerShell 7 at the repository root after the [build](../README.md#quick-start). Start a clean shell with no deployment settings. Check that port 45187 is unused on loopback, or choose another unused port in the first block. Keep this shell open for the entire exercise. Run only one writer. These steps deliberately stop if an existing database is selected.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -27,12 +27,24 @@ if ($LASTEXITCODE -ne 0) { throw 'Migration failed.' }
 $api = Start-Job -ScriptBlock { node apps/api/dist/index.js } -WorkingDirectory (Get-Location).Path
 ```
 
-The background job inherits the settings from this shell. Let it start, then check the job state and API readiness. If the job exits or port binding fails, stop here. Check `Receive-Job $api -Keep` in private and resolve the conflict before continuing. Never send a token to an unknown listener.
+The background job inherits the settings from this shell. The next block waits up to 30 seconds for readiness before the first administrator request. If the job exits or port binding fails, stop here. Check `Receive-Job $api -Keep` in private and resolve the conflict before continuing. Never send a token to an unknown listener.
 
 ```powershell
 $base = $env:BILLING_PUBLIC_URL
-if ($api.State -ne 'Running') { throw 'Check the local API job.' }
-if ((Invoke-RestMethod "$base/ready" -NoProxy).status -ne 'ok') { throw 'API unavailable.' }
+$ready = $false
+$deadline = [DateTime]::UtcNow.AddSeconds(30)
+do {
+    if ($api.State -in 'Completed', 'Failed', 'Stopped') { throw 'Check the local API job.' }
+    try {
+        $probe = Invoke-RestMethod "$base/ready" -NoProxy -MaximumRedirection 0 -TimeoutSec 2
+        $ready = $probe.status -eq 'ok'
+    } catch {
+        # The process may still be opening its database and HTTP listener.
+        $ready = $false
+    }
+    if (-not $ready) { Start-Sleep -Milliseconds 500 }
+} until ($ready -or [DateTime]::UtcNow -ge $deadline)
+if (-not $ready -or $api.State -ne 'Running') { throw 'Check the local API job and port.' }
 $admin = @{ 'X-Billing-Admin' = $env:ADMIN_DEV_TOKEN }
 $http = @{ Headers = $admin; NoProxy = $true; MaximumRedirection = 0 }
 $existing = Invoke-RestMethod "$base/admin/products" @http
@@ -91,6 +103,15 @@ $reader = @{
 $result = Invoke-RestMethod "$base/internal/plans" -Headers $reader -NoProxy -MaximumRedirection 0
 if ($result.productCode -ne $sample.productCode -or $result.plans.Count -ne 3) { throw 'Unexpected catalog.' }
 $result.plans | Select-Object planCode, checkoutAvailable
+
+$probe = @{
+    NoProxy = $true
+    MaximumRedirection = 0
+    SkipHttpErrorCheck = $true
+}
+$anon = Invoke-WebRequest "$base/internal/plans" @probe
+$limited = Invoke-WebRequest "$base/internal/entitlements/demo" -Headers $reader @probe
+if ($anon.StatusCode -ne 401 -or $limited.StatusCode -ne 403) { throw 'Unexpected access.' }
 ```
 
 All three plans should report `checkoutAvailable = False`. This is expected with no enabled hosted provider or price mapping. Anonymous calls to `/internal/plans` should return 401. A token limited to `billing.plans.read` should return 403 for `/internal/entitlements/demo`. To try a signed checkout and renewal without a provider account, run the [paid catalog test](../examples/boards/README.md) in a separate clean shell.
