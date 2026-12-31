@@ -228,10 +228,7 @@ export class BillingActivityBackfillRepositoryImpl implements BillingActivityBac
         .where('seen.product_code', this.db.ref('g.product_code')).where('seen.billing_account_id', this.db.ref('g.billing_account_id'))
         .whereRaw("seen.related_resource_id = cast(g.id as text) and seen.event_type = 'credit_grant.' || g.grant_type"))
       .select('g.*', 'a.external_account_id as external_account_id');
-    return rows.map(row => {
-      const grant = toCreditGrant(row);
-      return { ...creditGrantActivity(grant), occurredAt: new Date(grant.createdAt), insertOnly: true };
-    });
+    return rows.map(row => creditGrantActivity(toCreditGrant(row)));
   }
 
   private async timelineEvents(): Promise<BillingActivityInput[]> {

@@ -74,6 +74,24 @@ for (const client of ['sqlite', 'pg'] as const) {
       expect(await db(activities)).length(2);
     });
 
+    it('keeps the original grant time and quantity snapshot when a spent pack is delivered again', async () => {
+      const pack = { ...base, provider: 'stripe', providerObjectId: 'pack-retry', purchaseId: 12 };
+      await usage.grantPurchaseCredits(pack);
+      const before = await db(activities).first();
+      const created = new Date('2025-04-03T02:01:00Z');
+      await db(grants).update({ remaining_amount: 73, created_at: created });
+      await usage.grantPurchaseCredits(pack);
+      expect(await db(activities)).deep.equal([before]);
+      expect(await db(timeline)).length(1);
+      // An interrupted first delivery may leave the ledger ahead of the feed.
+      await db(activities).del();
+      await usage.grantPurchaseCredits(pack);
+      expect(await feed.list({})).length(1);
+      expect((await feed.list({}))[0]).include({ occurredAt: created.toISOString(), amount: 1000 });
+      expect(await db(timeline)).length(1);
+      expect(Number((await db(grants).first()).remaining_amount)).equal(73);
+    });
+
     it('collapses simultaneous deliveries by grant, while retaining each distinct credit pack and reversal', async () => {
       await Promise.all([usage.grantSubscriptionCredits(monthly), usage.grantSubscriptionCredits(monthly)]);
       for (const table of [grants, activities, timeline]) expect(await db(table)).length(1);

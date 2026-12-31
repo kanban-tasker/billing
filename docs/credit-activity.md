@@ -21,7 +21,7 @@ After the [root build](../README.md#quick-start), run `corepack yarn test`. Set 
 
 1. [Grant history](../apps/api/test/integration/credit-grant-activity.test.ts) uses the real service container and persistence. Check simultaneous delivery, a second period, equal quantities in different accounts, custom meters, reversals, recovery after rollback and repeated backfill.
 2. [Stripe lifecycle](../apps/api/test/integration/stripe-local-lifecycle.test.ts) delivers synthetic webhooks, restarts the service, repeats deliveries and checks subscription and pack history.
-3. [Purchase fulfillment](../apps/api/test/unit/modules/purchases/infrastructure/persistence/PurchaseFulfillmentDao.test.ts) checks transactional rollback. One completed pack purchase yields one purchase event and one grant entry. A retry after spending cannot replenish the balance.
+3. [Purchase fulfillment](../apps/api/test/unit/modules/purchases/infrastructure/persistence/PurchaseFulfillmentDao.test.ts) checks transactional rollback. One completed pack purchase yields one purchase event and one grant entry. A retry after spending cannot replenish the balance, reset the grant timestamp or overwrite the original activity snapshot.
 4. On an isolated copy, compare the activity feed and ledger by product, billing account, grant ID and event kind. Check both the full list and the payment filter. Compare balances and the original occurrence time before and after repair.
 
 ## Existing activity
