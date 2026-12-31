@@ -11,6 +11,8 @@ Read [the architecture guide](docs/architecture.md) first. Follow its module bou
 
 ## Verify locally
 
+Use [Billing integrity testing](.agents/skills/billing-integrity-testing/SKILL.md) for subscription, credit, product isolation, migration and worker recovery changes.
+
 Use Node 24 and the pinned Yarn version. From the root, run `corepack yarn install --immutable`, then `corepack yarn build`. Run both `node --test tests/*.test.mjs` for root checks and `corepack yarn test` for API tests. Run `corepack yarn typecheck` and `corepack yarn lint` before handoff.
 
 Start with a clean shell and the in-memory SQLite tests. Leave provider credentials and optional integrations unset. Read [test settings](docs/tooling.md) before opting into PostgreSQL. The suite creates and drops schemas, so point `INTEGRITY_DATABASE_URL` only at a disposable local database whose name starts with `billing_integrity`. Stop only fixtures you started. Report any pending suites and the dependencies they require.
