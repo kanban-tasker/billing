@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.1.0
 
 The generic engine supports a fictional catalog and local renewal simulations. An installation supplies its own product rules and provider mappings independently of schema migrations.
 
