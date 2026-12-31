@@ -1,10 +1,10 @@
 # Billing
 
-[Choose a configuration and recover on another machine](docs/workstation.md) · [All settings](docs/configuration.md)
-
 Billing is a TypeScript service for product backends. It turns verified purchases into subscriptions, feature entitlements and credit balances. A worker processes provider events, checks renewals and retries deliveries. Products can share one installation while using separate catalogs and service clients.
 
-[Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Catalog](docs/catalog.md) · [Configuration](docs/configuration.md) · [Operations](docs/operations.md)
+[Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Development settings](docs/workstation.md) · [Configuration reference](docs/configuration.md) · [Operations](docs/operations.md) · [Releases](docs/releases.md)
+
+**Using a self-hosted app with Billing turned off?** You can skip this repository. If you enable Billing later, connect the product backend to this service and keep service credentials out of browser and native apps.
 
 **Upgrading an existing installation?** Check the [service token allowlist](docs/configuration.md#authentication) and [metering settings](docs/configuration.md#usage-and-credits) first. Entra-only now rejects local tokens. Keep credit authority set to `internal` even when exporting to Metronome.
 
@@ -29,17 +29,25 @@ PASS - two seeds, two isolated products, repeated simulation, usage, cancellatio
 
 [Example Notes](examples/notes/catalog.json) starts with two exports. A simulated subscription raises the limit to eleven. The allowance stays in effect after cancellation until the period ends, then returns to two. The same account ID in Example Boards keeps its three-workspace limit throughout. The [demo runner](examples/notes/seed.mts) checks for catalog drift, repeats the seed check and inserts the same simulated subscription twice to verify uniqueness. All data disappears when it exits.
 
-## Choose a path
+The demo exits when the checks finish. No API remains running and the in-memory data disappears. Choose one of these paths for a longer session.
+
+| Goal | Start here | How to verify |
+| --- | --- | --- |
+| Develop the API with live reload | [Set up a local API](docs/workstation.md#set-up-a-local-api-once), then run `corepack yarn dev:api` | In that example, `http://127.0.0.1:4103/ready` returns 200. Data lives for one process. |
+| Keep a catalog between runs | [Create a product and service client](docs/catalog.md) with the compiled API and a fresh SQLite file | A scoped request to `/internal/plans` returns three plans. The account API rejects that limited scope. |
+| Attach an example product | [Connect the boards example](#connect-the-boards-example) in a separate shell | The client sees the example plan. Closing the demo discards its test catalog. |
+
+Each example uses its own settings. Use a fresh database when switching between TypeScript and compiled migration files. [Check migration compatibility](docs/operations.md#upgrade-without-mixing-migration-formats) before changing an existing installation.
+
+## Deploy, troubleshoot or contribute
 
 | I want to… | Start here |
 | --- | --- |
-| Use Billing from another application | [Create a local catalog and read plans with a service token](docs/catalog.md) |
 | Run a persistent API | [SQLite and PostgreSQL deployment options](docs/operations.md) |
 | Start a local database, API and worker together | [PostgreSQL container rehearsal](#postgresql-container-rehearsal) |
 | Try a paid catalog without charging a card | [Example Boards checkout and credits](examples/boards/README.md) |
-| Connect a local Kanban backend | [Boards integration](#connect-the-boards-example) |
 | Configure a payment provider or signed event subscriber | [Provider guide](docs/providers.md) · [Configuration reference](docs/configuration.md) |
-| Work on the implementation | [Architecture and source map](docs/architecture.md) · [Contributing](CONTRIBUTING.md) |
+| Work on the implementation | [Architecture and source map](docs/architecture.md) · [Commands and test settings](docs/tooling.md) · [Contributing](CONTRIBUTING.md) |
 | Upgrade or recover an installation | [Compatibility](COMPATIBILITY.md) · [Migration and recovery](docs/operations.md#upgrade-without-mixing-migration-formats) · [Troubleshooting](docs/troubleshooting.md) |
 
 ## How it fits together
