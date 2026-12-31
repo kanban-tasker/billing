@@ -106,7 +106,7 @@ export class AppleHistoricalDeliveryDao {
   private timestamp(value: unknown): number {
     if (value instanceof Date) return value.getTime();
     if (typeof value==='number') return new Date(value).getTime();
-    if (typeof value!=='string') return NaN;
+    if (typeof value!=='string') return Number.NaN;
     // SQLite CURRENT_TIMESTAMP is UTC but omits an offset; never interpret it in the host timezone.
     const sqliteUtc=String(this.db.client.config.client).includes('sqlite') &&
       /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value);

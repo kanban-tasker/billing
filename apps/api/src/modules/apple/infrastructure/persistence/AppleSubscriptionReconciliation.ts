@@ -12,7 +12,7 @@ import { persistRecoveryEvent } from './RecoveryProductEvents.js';
 
 const review = { outcome: 'review' } as const;
 const stale = { outcome: 'stale' } as const;
-const time = (value: unknown) => value == null ? NaN : new Date(value as Date).getTime();
+const time = (value: unknown) => value == null ? Number.NaN : new Date(value as Date).getTime();
 type StoredMetadata = {
   transaction?: JWSTransactionDecodedPayload;
   renewalInfo?: JWSRenewalInfoDecodedPayload;

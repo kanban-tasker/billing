@@ -19,8 +19,11 @@ describe('BillingRateLimitRuntime', () => {
     it('retains independent Memory stores without constructing a PostgreSQL dependency', async () => {
       const runtime = new BillingRateLimitRuntime(BillingApiConfigSchema.parse({}),
         { client: 'better-sqlite3', connection: { filename: ':memory:' } });
-      expect(runtime.store('account')).to.be.instanceOf(MemoryStore);
-      expect(runtime.store('account')).not.to.equal(runtime.store('account'));
+      const first = runtime.store('account');
+      const second = runtime.store('account');
+      expect(first).to.be.instanceOf(MemoryStore);
+      expect(second).to.be.instanceOf(MemoryStore);
+      expect(second).not.to.equal(first);
       await runtime.start();
       await runtime.probe();
       await runtime.cleanup();

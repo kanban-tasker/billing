@@ -5,13 +5,15 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as wait } from 'node:timers/promises';
+import { dockerCli } from '../apps/api/test/integration/fixtures/docker-cli.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const api = join(root, 'apps', 'api');
 const db = 'billing_integrity_ci';
 const containers = [];
 const password = randomBytes(24).toString('hex');
-const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8', timeout: 45000 }).trim();
+const executable = dockerCli(process.argv[2]);
+const docker = (...args) => execFileSync(executable, args, { encoding: 'utf8', timeout: 45000 }).trim();
 function fixture(image, port, ...options) {
   const id = docker('run', '--pull=never', '--rm', '-d', '-p', '127.0.0.1::' + port, ...options, image);
   if (!/^[a-f0-9]{64}$/.test(id)) throw Error('Unexpected container identity');
@@ -45,7 +47,7 @@ try {
     '-e', 'POSTGRES_DB=' + db, '-e', 'POSTGRES_PASSWORD=' + password);
   const [, redis] = fixture('redis:7.4-alpine', 6379, '--tmpfs', '/data');
   for (let i = 0; i < 90; i++) {
-    const ready = spawnSync('docker', ['exec', postgres, 'pg_isready', '-q', '-h', '127.0.0.1', '-U', 'postgres', '-d', db]);
+    const ready = spawnSync(executable, ['exec', postgres, 'pg_isready', '-q', '-h', '127.0.0.1', '-U', 'postgres', '-d', db]);
     if (ready.status === 0) break;
     if (i === 89) throw Error('Disposable PostgreSQL did not start');
     await wait(500);

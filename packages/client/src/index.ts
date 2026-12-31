@@ -65,7 +65,9 @@ export class BillingClient {
   private cachedToken: CachedToken | undefined;
 
   constructor(options: BillingClientOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+    let end = options.baseUrl.length;
+    while (end > 0 && options.baseUrl[end - 1] === '/') end--;
+    this.baseUrl = options.baseUrl.slice(0, end);
     this.auth = options.auth;
     this.fetchImpl = options.fetchImpl ?? fetch;
   }

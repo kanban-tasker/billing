@@ -31,6 +31,22 @@ describe('Disposable PostgreSQL restart fixture', () => {
     expect(operations.waitForServer.callCount).to.equal(2);
   });
 
+  it('generates a different login per server and uses it again on reconnect', async () => {
+    const passwords = new Set<string>();
+    for (let run = 0; run < 2; run++) {
+      const operations = dependencies();
+      const server = await disposableRestartServer(operations);
+      const url = new URL(server.url);
+      expect(url.password).to.match(/^[a-f0-9]{48}$/);
+      expect(operations.docker.firstCall.args).to.include('POSTGRES_PASSWORD=' + url.password);
+      passwords.add(url.password);
+      await server.restart();
+      expect(operations.waitForServer.alwaysCalledWithExactly(server.url)).to.equal(true);
+      await server.cleanup();
+    }
+    expect(passwords.size).to.equal(2);
+  });
+
   it('does not start a container when creation fails', async () => {
     const operations = dependencies();
     const failure = new Error('create rejected');

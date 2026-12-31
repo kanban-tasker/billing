@@ -1,9 +1,10 @@
 import { execFile } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import knex from 'knex';
+import { dockerCli } from './docker-cli.js';
 
 const command = promisify(execFile);
 
@@ -15,7 +16,7 @@ export interface RestartServerDependencies {
 
 const defaultDependencies: RestartServerDependencies = {
   docker: async (...arguments_) => {
-    await command('docker', arguments_, { timeout: 60000 });
+    await command(dockerCli(), arguments_, { timeout: 60000 });
   },
   loopbackPort,
   waitForServer
@@ -24,6 +25,7 @@ const defaultDependencies: RestartServerDependencies = {
 // Own a separate server, not the shared integration server or retained services.
 export async function disposableRestartServer(dependencies = defaultDependencies) {
   const name = 'billing-limiter-restart-' + randomUUID();
+  const password = randomBytes(24).toString('hex');
   const port = await dependencies.loopbackPort();
   const { docker, waitForServer } = dependencies;
   let created = false;
@@ -37,13 +39,13 @@ export async function disposableRestartServer(dependencies = defaultDependencies
 
   try {
     await docker('create', '--name', name, '-e', 'POSTGRES_USER=billing_test',
-      '-e', 'POSTGRES_PASSWORD=disposable-local-only', '-e', 'POSTGRES_DB=billing_integrity_restart',
+      '-e', 'POSTGRES_PASSWORD=' + password, '-e', 'POSTGRES_DB=billing_integrity_restart',
       '-p', `127.0.0.1:${port}:5432`, 'postgres:18-alpine');
     created = true;
 
     await docker('start', name);
 
-    const url = `postgresql://billing_test:disposable-local-only@127.0.0.1:${port}/billing_integrity_restart`;
+    const url = `postgresql://billing_test:${password}@127.0.0.1:${port}/billing_integrity_restart`;
     await waitForServer(url);
 
     return {

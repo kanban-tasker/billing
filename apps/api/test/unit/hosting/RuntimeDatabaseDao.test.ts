@@ -14,10 +14,10 @@ describe('RuntimeDatabaseDao', () => {
   describe('assertCompatible', () => {
     it('accepts the same complete migration set across source and compiled extensions', async () => {
       const files = await readdir(new URL('../../../src/db/migrations/', import.meta.url));
-      await db('knex_migrations').insert(
-        files.filter((name) => name.endsWith('.ts')).map((name) => ({ name: name.replace(/\.ts$/, '.js') }))
-      );
+      const rows = files.filter((name) => name.endsWith('.ts')).map((name) => ({ name: name.replace(/\.ts$/, '.js') }));
+      await db('knex_migrations').insert(rows);
       await new RuntimeDatabaseDao(db).assertCompatible();
+      expect(await db('knex_migrations').select('name')).to.have.deep.members(rows);
     });
 
     it('rejects missing migrations and unknown newer schema', async () => {
