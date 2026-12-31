@@ -506,10 +506,12 @@ const url = process.env.INTEGRITY_DATABASE_URL;
     await increment(first, 'survivor');
     await fixture.first('rate_limit_counters').where({ digest: digest('lost') }).delete();
     expect((await Promise.allSettled([increment(second, 'lost')]))[0]?.status).to.equal('rejected');
-    const marker = await fixture.first('rate_limit_partitions').where({ budget: 'account' }).first();
+    const marker = await fixture.first('rate_limit_partitions')
+      .select('*', fixture.first.raw('clock_timestamp() AS observed_at'))
+      .where({ budget: 'account' }).first();
     expect(marker.damaged).to.equal(true);
     expect(marker.occupied).to.equal(2);
-    expect(marker.recovery_until.getTime() - Date.now()).to.be.within(59000, 60000);
+    expect(marker.recovery_until.getTime() - marker.observed_at.getTime()).to.be.within(59000, 60000);
     expect((await Promise.allSettled([increment(first, 'survivor')]))[0]?.status).to.equal('rejected');
     expect((await fixture.first('rate_limit_counters').first()).hits).to.equal('1');
     // Simulated passage of SQL time: no active window may survive recovery.
@@ -598,9 +600,11 @@ const url = process.env.INTEGRITY_DATABASE_URL;
       await blocker.rollback();
     }
     expect(await attempted).to.equal('unavailable');
-    const marker = await fixture.first('rate_limit_partitions').where({ budget: 'account' }).first();
+    const marker = await fixture.first('rate_limit_partitions')
+      .select('*', fixture.first.raw('clock_timestamp() AS observed_at'))
+      .where({ budget: 'account' }).first();
     expect(marker.damaged).to.equal(true);
-    expect(marker.recovery_until.getTime() - Date.now()).to.be.within(59000, 60000);
+    expect(marker.recovery_until.getTime() - marker.observed_at.getTime()).to.be.within(59000, 60000);
     expect((await fixture.first('rate_limit_counters').first()).hits).to.equal('1');
   });
 
