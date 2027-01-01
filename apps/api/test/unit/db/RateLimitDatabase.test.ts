@@ -57,10 +57,10 @@ describe('createRateLimitDatabase', () => {
 
   it('uses an explicitly bounded pool without inheriting product pool sizes or relaxing deadlines', () => {
     const database = createRateLimitDatabase({ client: 'pg', connection: { connectionString },
-      pool: { min: 4, max: 100 }, acquireConnectionTimeout: 30000 }, 'offline-options', undefined, 8);
+      pool: { min: 4, max: 100, idleTimeoutMillis: 30000 }, acquireConnectionTimeout: 30000 }, 'offline-options', undefined, 8);
     databases.push(database);
 
-    expect(database.client.config.pool).to.include({ min: 0, max: 8 });
+    expect(database.client.config.pool).to.include({ min: 0, max: 8, idleTimeoutMillis: 75_000 });
     expect(database.client.config.acquireConnectionTimeout).to.equal(1000);
     expect(database.client.config.connection).to.include({ connectionTimeoutMillis: 1000,
       statement_timeout: 1000, lock_timeout: 250, query_timeout: 0 });

@@ -464,6 +464,34 @@ const url = process.env.INTEGRITY_DATABASE_URL;
     }
   });
 
+  it('retains a healthy idle limiter connection between minute sweeps and then reaps it', async () => {
+    const transport = new RateLimitPostgresTransport();
+    const database = createRateLimitDatabase({ ...fixture.first.client.config,
+      connection: { connectionString: url } }, 'cleanup-idle', transport);
+    const pool = database.client.pool;
+    const reapAfter = (ms: number) => {
+      // Advance only the synchronous idle check. The socket watchdog and
+      // the database clock must keep running in real time.
+      const simulatedTime = Date.now() + ms;
+      const now = sinon.stub(Date, 'now').returns(simulatedTime);
+      try { pool.check(); } finally { now.restore(); }
+    };
+
+    try {
+      const original = await database.raw('SELECT pg_backend_pid() AS pid');
+      reapAfter(65_000);
+      expect(pool.numFree()).to.equal(1);
+      const next = await database.raw('SELECT pg_backend_pid() AS pid');
+      expect(next.rows[0].pid).to.equal(original.rows[0].pid);
+      reapAfter(76_000);
+      expect(pool.numFree()).to.equal(0);
+      expect(pool.numUsed()).to.equal(0);
+    } finally {
+      await transport.shutdown();
+      await database.destroy();
+    }
+  });
+
   it('preserves both warm leases through idle time before a delayed concurrent caller burst', async () => {
     const transport = new RateLimitPostgresTransport();
     const database = createRateLimitDatabase({ ...fixture.first.client.config,

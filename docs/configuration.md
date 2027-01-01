@@ -86,7 +86,7 @@ Budgets apply per 60-second window. OAuth and admin use fixed budgets of 30 and 
 | `rateLimits.catalog` | `BILLING_RATE_LIMIT_CATALOG` | `120` for catalog reads. |
 | `rateLimits.notifications` | `BILLING_RATE_LIMIT_NOTIFICATIONS` | `600` per provider notification budget. |
 | `rateLimits.postgres.namespace` | — | `billing-development`. Choose a distinct installation namespace of 1–80 letters, digits, colons, underscores or hyphens. |
-| `rateLimits.postgres.poolMax` | — | `2`. Separate limiter pool, 1–16. Requires PostgreSQL and a cleanup worker when selected. |
+| `rateLimits.postgres.poolMax` | — | `2`. Separate limiter pool, 1–16. Requires PostgreSQL and a cleanup worker when selected. Healthy idle connections are eligible for removal after 75 seconds so the worker can reuse a connection across one-minute sweeps. The pool minimum stays zero and acquisition still times out after one second. |
 | `redis.url` | — | `redis://127.0.0.1:6379`. Use `rediss://` for TLS. No credentials, query or fragment. |
 | `redis.mode` | — | `standalone` or `cluster`. Cluster uses database zero. |
 | `redis.namespace` | — | `billing-development`. Use distinct namespaces with the same character rules as PostgreSQL. |

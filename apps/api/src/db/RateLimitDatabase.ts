@@ -30,7 +30,9 @@ export function createRateLimitDatabase(options: Knex.Config, namespace: string,
     const database = knex({
       ...options,
       connection: limiterConnection,
-      pool: { min: 0, max: poolMax, afterCreate: transport.afterCreate },
+      // Keep healthy sockets across the minute between cleanup sweeps, with
+      // scheduling slack. Only free connections get this idle lifetime.
+      pool: { min: 0, max: poolMax, idleTimeoutMillis: 75_000, afterCreate: transport.afterCreate },
       acquireConnectionTimeout: 1000,
       // Driver/pool diagnostics may contain connection or authentication details.
       log: { error: () => undefined, warn: () => undefined, debug: () => undefined, deprecate: () => undefined }
