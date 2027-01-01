@@ -4,7 +4,7 @@ import { createServer } from 'node:net';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import knex from 'knex';
-import { dockerCli } from './docker-cli.js';
+import { localDocker } from './docker-cli.js';
 
 const command = promisify(execFile);
 
@@ -15,10 +15,10 @@ export interface RestartServerDependencies {
 }
 
 function restartDependencies(): RestartServerDependencies {
-  const executable = dockerCli(process.env.BILLING_TEST_DOCKER_CLI);
+  const cli = localDocker(process.env.BILLING_TEST_DOCKER_CLI);
   return {
     docker: async (...arguments_) => {
-      await command(executable, arguments_, { timeout: 60000 });
+      await command(cli.executable, cli.args(...arguments_), { env: cli.env, timeout: 60000 });
     },
     loopbackPort,
     waitForServer

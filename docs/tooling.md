@@ -61,6 +61,8 @@ TypeScript equivalents are `corepack yarn workspace @billing/api schedules:confi
 
 Leave every opt-in unset for the default local pass. A flag with value `true` can start subprocesses, contact external services, generate load or interrupt a database. Use disposable infrastructure and sandbox identities exclusively. Read the corresponding [integration fixture](../apps/api/test/integration) first.
 
+The disposable integrity runner and PostgreSQL restart test use the same local Docker engine through cleanup. Select a context backed by a local Unix socket or Windows named pipe, or set `DOCKER_HOST` to that socket or pipe with `DOCKER_CONTEXT` unset. Both runners reject network endpoints because they connect to the published ports on this machine.
+
 | Variables | Scope |
 | --- | --- |
 | `INTEGRITY_DATABASE_URL` | Local, disposable PostgreSQL database named with the `billing_integrity` prefix. Tests create and remove schemas. |
