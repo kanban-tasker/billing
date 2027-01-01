@@ -88,6 +88,8 @@ docker pull redis:7.4-alpine
 node tests/disposable-integrity.mjs
 ~~~
 
+Both the disposable runner and PostgreSQL restart test look for Docker in standard installation directories. For a custom installation, set [`BILLING_TEST_DOCKER_CLI`](docs/tooling.md) in your trusted test shell before running the same commands.
+
 The purchase suite uses a disposable database with its own migration history. It races refunds against checkout completion and repeats fulfillment for the same purchase. The other checks cover Redis expiry and retries, two compiled APIs sharing a PostgreSQL rate limit and reservation balances across processes. The first rate-limit check takes at least a minute while the database initializes. Windows skips graceful POSIX termination. Real card and store acceptance remain separate.
 
 For changes to checkout, credit grants, account history or backfill, follow the [activity verification guide](docs/credit-activity.md).

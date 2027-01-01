@@ -14,8 +14,11 @@ corepack yarn build
 corepack yarn demo
 corepack yarn demo --apply
 node --test tests/*.test.mjs
+python3 -I -B -m unittest discover -s tests -p 'test_*.py'
 corepack yarn test
 ```
+
+The Python 3 tests use only the standard library. They check how the release inventory reads package versions and patches from the Yarn lockfile. On Windows you can use `py -3` in place of `python3`.
 
 Check a fictional entitlement on two products. Exercise a repeated delivery, late event, renewal, period-end cancellation and expiry. Confirm a worker restart finishes pending work once and a refund leaves the other product unchanged. Check queued jobs and credit balances before and after the test. Use generated test events. Keep real provider traffic disconnected.
 

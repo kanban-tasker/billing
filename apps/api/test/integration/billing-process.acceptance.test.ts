@@ -490,24 +490,35 @@ class CompiledStartupDiagnostics {
       if (limiterStorage === 'memory') this.skip();
       const external = 'shared-rate-limit';
       const quote = (base: string) => call(base, '/internal/usage/quote', { accountId: external, featureKey: 'ai.chat' });
+      const digest = createHash('sha256').update(JSON.stringify(['integrity', external])).digest('hex');
+      let resetAt: Date | undefined;
+      async function verifyCounter(hits: number) {
+        if (limiterStorage !== 'postgres') return;
+        const row = await db('rate_limit_counters').where({ namespace: schema, budget: 'account', digest })
+          .first('hits', 'reset_at');
+        expect(row, 'shared account counter').to.be.an('object');
+        resetAt ??= row.reset_at;
+        expect(row.reset_at, 'shared account window changed').to.deep.equal(resetAt);
+        expect(Number(row.hits), 'shared account hits').to.equal(hits);
+      }
       for (let batch = 0; batch < 15; batch++) {
         const values = await Promise.all(Array.from({ length: 20 }, (_, index) => quote(bases[index % 2]!)));
-        const rejectedStatuses = values.map(value => value.status).filter(status => status === 429 || status === 503);
-        expect(rejectedStatuses, `shared account budget batch ${batch + 1}`).to.deep.equal([]);
+        // A request rejected before account admission must not count toward the 300 quotes.
+        const unexpected = values.map(value => value.status).filter(status => status !== 200);
+        expect(unexpected, `unexpected quote statuses in batch ${batch + 1}`).to.deep.equal([]);
+        await verifyCounter((batch + 1) * values.length);
       }
       expect((await quote(bases[1]!)).status).to.equal(429);
+      await verifyCounter(301);
       const original = children[0]!;
       const stopped = new Promise<void>(resolve => original.once('exit', () => resolve()));
       original.kill('SIGTERM');
       await stopped;
       bases[0] = await start(await freeLoopbackPort());
       children[0] = children.pop()!;
+      await verifyCounter(301);
       expect((await quote(bases[0]!)).status).to.equal(429);
-      if (limiterStorage === 'postgres') {
-        const row = await db('rate_limit_counters').where({ budget: 'account' })
-          .where('hits', '>=', 300).first();
-        expect(Number(row.hits)).to.equal(302);
-      }
+      await verifyCounter(302);
     });
     it('rejects expired credentials, wrong scopes and cross-product commits', async () => {
       const expired = await new SignJWT({ ...decodeJwt(token), exp: Math.floor(Date.now() / 1000) - 60 })

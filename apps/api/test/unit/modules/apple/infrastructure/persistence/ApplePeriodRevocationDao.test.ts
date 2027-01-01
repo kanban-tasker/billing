@@ -37,30 +37,47 @@ describe('ApplePeriodRevocationDao', () => {
       } finally {await cleanup();}
     });
   });
-  describe('revokedInSnapshot',()=>{
-    for(const client of ['sqlite','pg'] as const) {
-      (client==='pg' && !process.env.INTEGRITY_DATABASE_URL ? it.skip : it)('keeps snapshot reads non-locking and mutation reads locked on '+client,async()=>{
-        const {first:db,cleanup}=await disposableDatabase(client,process.env.INTEGRITY_DATABASE_URL);
-        try {
-          const chain={productCode:'snapshot_refund',environment:'sandbox' as const,chainId:'chain'},queries:string[]=[];
-          expect(await new ApplePeriodRevocationDao(db).revokedInSnapshot(chain,'period').catch(error=>error))
-            .instanceOf(Error).property('message','Snapshot revocation reads require an existing transaction.');
-          await db.transaction(async tx=>{
-            const listener=(query:{sql:string})=>queries.push(query.sql);
-            db.on('query',listener);
-            try {
-              const dao=new ApplePeriodRevocationDao(tx);
-              expect(await dao.revokedInSnapshot(chain,'period',Date.now())).equal(false);
-              expect(queries.filter(sql=>/pg_advisory/i.test(sql))).length(0);
-              queries.length=0;
-              expect(await dao.revoked(chain,'period',Date.now())).equal(false);
-              expect(queries.filter(sql=>/pg_advisory/i.test(sql))).length(client==='pg' ? 1 : 0);
-            } finally {db.off('query',listener);}
-          });
-        } finally {await cleanup();}
+  for (const client of ['sqlite', 'pg'] as const) {
+    const suite = client === 'pg' && !process.env.INTEGRITY_DATABASE_URL ? describe.skip : describe;
+    suite(`revokedInSnapshot (${client})`, () => {
+      let creating: ReturnType<typeof disposableDatabase>;
+
+      beforeEach(function () {
+        // Migrate outside the assertion deadline. Keep the promise so even a late setup can be cleaned up.
+        this.timeout(15_000);
+        creating = disposableDatabase(client, process.env.INTEGRITY_DATABASE_URL);
+        return creating;
       });
-    }
-  });
+
+      afterEach(async function () {
+        this.timeout(15_000);
+        const [result] = await Promise.allSettled([creating]);
+        if (result.status === 'fulfilled') await result.value.cleanup();
+      });
+
+      it('keeps snapshot reads non-locking and mutation reads locked on ' + client, async () => {
+        const { first: db } = await creating;
+        const chain = { productCode: 'snapshot_refund', environment: 'sandbox' as const, chainId: 'chain' };
+        const queries: string[] = [];
+        expect(await new ApplePeriodRevocationDao(db).revokedInSnapshot(chain, 'period').catch(error => error))
+          .instanceOf(Error).property('message', 'Snapshot revocation reads require an existing transaction.');
+        await db.transaction(async tx => {
+          const listener = (query: { sql: string }) => queries.push(query.sql);
+          db.on('query', listener);
+          try {
+            const dao = new ApplePeriodRevocationDao(tx);
+            expect(await dao.revokedInSnapshot(chain, 'period', Date.now())).equal(false);
+            expect(queries.filter(sql => /pg_advisory/i.test(sql))).length(0);
+            queries.length = 0;
+            expect(await dao.revoked(chain, 'period', Date.now())).equal(false);
+            expect(queries.filter(sql => /pg_advisory/i.test(sql))).length(client === 'pg' ? 1 : 0);
+          } finally {
+            db.off('query', listener);
+          }
+        });
+      });
+    });
+  }
   describe('revokedTransactions', () => {
     it('loads 120 periods with at most four evidence SELECTs while preserving marker, reversal and legacy precedence',async()=>{
       const {first:db,cleanup}=await disposableDatabase('sqlite');

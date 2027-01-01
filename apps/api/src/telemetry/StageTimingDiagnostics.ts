@@ -201,7 +201,7 @@ export class StageTimingDiagnostics {
 
   private duration(started: number | undefined): { durationMs: number; timingMeasured: boolean } {
     const ended = this.readTime();
-    const elapsed = started === undefined || ended === undefined ? NaN : Math.round(ended - started);
+    const elapsed = started === undefined || ended === undefined ? Number.NaN : Math.round(ended - started);
     const timingMeasured = Number.isSafeInteger(elapsed) && elapsed >= 0 && elapsed <= 3600000;
     return { durationMs: timingMeasured ? elapsed : 0, timingMeasured };
   }

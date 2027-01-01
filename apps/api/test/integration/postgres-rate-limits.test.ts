@@ -36,25 +36,46 @@ const url = process.env.INTEGRITY_DATABASE_URL;
   let second: PostgresRateLimitDao;
   let executors: PostgresRateLimitExecutor[];
   let runtimes: BillingRateLimitRuntime[];
+  let cleanup: () => Promise<void>;
 
   beforeEach(async () => {
-    fixture = await disposableDatabase('pg', url);
-    executors = [new PostgresRateLimitExecutor(), new PostgresRateLimitExecutor()];
-    runtimes = [];
+    // Mocha can run afterEach while this attempt is still acquiring its database.
+    let ended = false;
+    let database: typeof fixture | undefined;
+    const ownedExecutors: PostgresRateLimitExecutor[] = [];
+    const ownedRuntimes: BillingRateLimitRuntime[] = [];
+    cleanup = async () => {
+      ended = true;
+      if (!database) return;
+      try {
+        await Promise.all(ownedRuntimes.map(runtime => runtime.shutdown()));
+      } finally {
+        try {
+          await Promise.all(ownedExecutors.map(executor => executor.shutdown()));
+        } finally {
+          await database.cleanup();
+        }
+      }
+    };
+
+    database = await disposableDatabase('pg', url);
+    if (ended) return database.cleanup();
+    fixture = database;
+    runtimes = ownedRuntimes;
+    executors = ownedExecutors;
+    executors.push(new PostgresRateLimitExecutor());
+    executors.push(new PostgresRateLimitExecutor());
     first = new PostgresRateLimitDao(fixture.first, executors[0]!, 'acceptance');
     second = new PostgresRateLimitDao(fixture.second, executors[1]!, 'acceptance');
     await first.prepare();
+    if (ended) return;
     // Most focused SQL tests simulate an already-matured, internally consistent
     // marker. Process acceptance separately waits the actual initial 60 seconds.
     await fixture.first('rate_limit_partitions').update({ damaged: false,
       recovery_until: fixture.first.raw("clock_timestamp() - interval '1 second'") });
   });
 
-  afterEach(async () => {
-    await Promise.all(runtimes.map(runtime => runtime.shutdown()));
-    await Promise.all(executors.map(executor => executor.shutdown()));
-    await fixture?.cleanup();
-  });
+  afterEach(() => cleanup());
 
   const digest = (key: string) => createHash('sha256').update(key).digest('hex');
   const increment = (dao: PostgresRateLimitDao, key = 'a', windowMs = 60000, budget = 'account') =>

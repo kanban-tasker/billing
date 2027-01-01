@@ -8,7 +8,7 @@ const active = new AsyncLocalStorage<Scope>();
 
 function readTime(): number {
   try { return performance.now(); }
-  catch { return NaN; }
+  catch { return Number.NaN; }
 }
 
 function collect(scope: Scope, end: number): void {

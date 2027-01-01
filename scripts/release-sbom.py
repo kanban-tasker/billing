@@ -34,11 +34,29 @@ def component(kind, group, name, version, *, license_name=None):
     return result
 
 
+def lock_resolutions(lock):
+    # Keep the full locator, including any nested npm reference in a patch.
+    packages, patches = set(), set()
+    prefix = '  resolution: "'
+    for line in lock.split("\n"):
+        if not line.startswith(prefix) or not line.endswith('"'):
+            continue
+        locator = line[len(prefix):-1]
+        if '"' in locator:
+            continue
+        # Search only between the first and last characters. Both the name
+        # and the reference must be nonempty, including for scoped packages.
+        if "@npm:" in locator[1:-1]:
+            packages.add(locator)
+        if "@patch:" in locator[1:-1]:
+            patches.add(locator)
+    return packages, patches
+
+
 def read(path):
     # Yarn info includes both patched and original locators, sometimes also virtual peers.
     lock = Path("yarn.lock").read_text(encoding="utf-8")
-    expected = set(re.findall(r'^  resolution: "([^"]+@npm:[^"]+)"$', lock, re.M))
-    expected_patches = set(re.findall(r'^  resolution: "([^"]+@patch:[^"]+)"$', lock, re.M))
+    expected, expected_patches = lock_resolutions(lock)
     check(expected, "Empty Yarn lock")
     packages = {}
     patches = {}

@@ -61,6 +61,8 @@ TypeScript equivalents are `corepack yarn workspace @billing/api schedules:confi
 
 Leave every opt-in unset for the default local pass. A flag with value `true` can start subprocesses, contact external services, generate load or interrupt a database. Use disposable infrastructure and sandbox identities exclusively. Read the corresponding [integration fixture](../apps/api/test/integration) first.
 
+The disposable integrity runner and PostgreSQL restart test use the same local Docker engine through cleanup. Select a context backed by a local Unix socket or Windows named pipe, or set `DOCKER_HOST` to that socket or pipe with `DOCKER_CONTEXT` unset. Both runners reject network endpoints because they connect to the published ports on this machine.
+
 | Variables | Scope |
 | --- | --- |
 | `INTEGRITY_DATABASE_URL` | Local, disposable PostgreSQL database named with the `billing_integrity` prefix. Tests create and remove schemas. |
@@ -71,6 +73,7 @@ Leave every opt-in unset for the default local pass. A flag with value `true` ca
 | `BILLING_PROCESS_STARTUP_DIAGNOSTICS`, `BILLING_PROCESS_STARTUP_PHASE_DIAGNOSTICS` | Capture startup timing for the process suite. |
 | `BILLING_RUN_DEFAULT_LEASE_ACCEPTANCE` | Additional lease interruption checks on supported non-Windows hosts. |
 | `BILLING_RUN_POSTGRES_RESTART_ACCEPTANCE`, `BILLING_RUN_POSTGRES_TLS_ACCEPTANCE` | Dedicated PostgreSQL restart or TLS exercises. Never use a shared server. |
+| `BILLING_TEST_DOCKER_CLI` | Optional for the [disposable runner](../tests/disposable-integrity.mjs) and PostgreSQL restart test. Set it in a trusted shell to the absolute path of your installed Docker executable, for example `/opt/docker/bin/docker`. Keep the executable outside the checkout. The runner accepts no command-line arguments. |
 | `BILLING_RUN_LOAD_ACCEPTANCE`, `BILLING_LOAD_PROFILE`, `BILLING_LOAD_LOCK_SAMPLER` | Shared-state load campaign. Profile `full` or `pressure-reproduction`. Optional lock sampling. |
 | `BILLING_RUN_COLD_READ_ACCEPTANCE` | Separate cold-read workload. See [fixture limits](../apps/api/test/integration/fixtures/cold-read-evidence.ts). |
 | `BILLING_COLD_ACCOUNTS`, `BILLING_COLD_REQUESTS_PER_SECOND`, `BILLING_COLD_RETAINED_KEYS` | Defaults 300, 50 and 0. Accounts 3–6000, rate 1–200, retained keys 0, 30000 or 90000. Twice accounts divided by rate must fit 45 seconds. |

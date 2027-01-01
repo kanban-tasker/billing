@@ -31,6 +31,35 @@ describe('Disposable PostgreSQL restart fixture', () => {
     expect(operations.waitForServer.callCount).to.equal(2);
   });
 
+  it('generates a different login per server and uses it again on reconnect', async () => {
+    const passwords = new Set<string>();
+    for (let run = 0; run < 2; run++) {
+      const operations = dependencies();
+      const server = await disposableRestartServer(operations);
+      const url = new URL(server.url);
+      expect(url.password).to.match(/^[a-f0-9]{48}$/);
+      expect(operations.docker.firstCall.args).to.include('POSTGRES_PASSWORD=' + url.password);
+      passwords.add(url.password);
+      await server.restart();
+      expect(operations.waitForServer.alwaysCalledWithExactly(server.url)).to.equal(true);
+      await server.cleanup();
+    }
+    expect(passwords.size).to.equal(2);
+  });
+
+  it('rejects a relative restart executable before starting any server', async () => {
+    const previous = process.env.BILLING_TEST_DOCKER_CLI;
+    try {
+      process.env.BILLING_TEST_DOCKER_CLI = './docker';
+      const [result] = await Promise.allSettled([disposableRestartServer()]);
+      expect(result.status).to.equal('rejected');
+      if (result.status === 'rejected') expect(result.reason.message).to.include('absolute path');
+    } finally {
+      if (previous === undefined) delete process.env.BILLING_TEST_DOCKER_CLI;
+      else process.env.BILLING_TEST_DOCKER_CLI = previous;
+    }
+  });
+
   it('does not start a container when creation fails', async () => {
     const operations = dependencies();
     const failure = new Error('create rejected');
