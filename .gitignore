@@ -20,3 +20,7 @@ coverage/
 *.dump
 *.bak
 artifacts/
+
+# Regenerate these from the release checkout.
+/release-inventory/
+/yarn-info.ndjson

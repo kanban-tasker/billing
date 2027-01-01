@@ -19,6 +19,12 @@ A fresh installation needs no provider account. The demo uses two fictional prod
 
 These paths are mounted in [app.ts](../apps/api/src/app.ts) and [router.ts](../apps/api/src/router.ts). The outbound product subscriber is a separate endpoint on **your product backend**. For Metronome, configure the [metering sink and secrets](configuration.md#usage-and-credits) separately from the checkout adapter. Confirm the product-specific customer mapping and `ai_action` event contract with a sandbox first.
 
+## Stripe reconciliation
+
+Configure your Stripe webhook for the events handled by [StripeEventPolicy](../apps/api/src/modules/providers/infrastructure/stripe/StripeEventPolicy.ts). These include subscription changes (`customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`), completed and expired checkouts, invoice payments and failures, refunds and disputes.
+
+Stripe's event list also includes customer profile changes (`customer.created` and `customer.updated`). Billing has no handler for these two events. You can leave them off the endpoint. When an event carries Billing metadata and has no local record, reconciliation counts these two types in `metadata.notIngestedProviderEvents` alongside redundant charge and payment intent signals. They do not require replay. Missing subscription or payment events handled by Billing still produce discrepancies, as do unrecognized event types with Billing metadata. Earlier reconciliation runs retain their original findings.
+
 ## Store identities
 
 Use a separate configuration directory per deployment. Start with the distributed `config.yaml` and put the reviewed bindings in an ignored `config.local.yaml` next to it. Keep write access to this file and the configuration environment restricted to trusted operators. `BILLING_CONFIG_DIR` selects the directory. Only include the stores you use.
