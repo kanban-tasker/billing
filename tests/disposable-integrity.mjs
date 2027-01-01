@@ -12,7 +12,8 @@ const api = join(root, 'apps', 'api');
 const db = 'billing_integrity_ci';
 const containers = [];
 const password = randomBytes(24).toString('hex');
-const cli = localDocker(process.argv[2]);
+if (process.argv.length > 2) throw Error('The disposable runner does not accept command-line arguments.');
+const cli = localDocker(process.env.BILLING_TEST_DOCKER_CLI);
 const docker = (...args) => execFileSync(cli.executable, cli.args(...args),
   { env: cli.env, encoding: 'utf8', timeout: 45000 }).trim();
 function fixture(image, port, ...options) {

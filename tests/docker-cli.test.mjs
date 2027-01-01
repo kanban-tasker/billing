@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { dockerCli, localDocker } from '../apps/api/test/integration/fixtures/docker-cli.ts';
 
 const name = process.platform === 'win32' ? 'docker.exe' : 'docker';
 const explicit = resolve('custom installation', name);
+
+test('the disposable runner rejects positional arguments before selecting a Docker engine', () => {
+  const script = fileURLToPath(new URL('./disposable-integrity.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [script, name], {
+    env: { ...process.env, BILLING_TEST_DOCKER_CLI: 'invalid' },
+    encoding: 'utf8',
+    timeout: 10000
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /does not accept command-line arguments/);
+});
 
 test('custom Docker installations require an absolute executable path', () => {
   assert.equal(dockerCli(explicit), explicit);
