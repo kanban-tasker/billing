@@ -13,7 +13,7 @@ Use the activity type to distinguish units, even if a meter resembles a currency
 
 ## Fresh installs and upgrades
 
-Use the [database instructions](../README.md#local-integration-checks) with a new disposable database. The PostgreSQL migration [billing_activity_meter_units](../apps/api/src/db/migrations/20261231000100_billing_activity_meter_units.ts) widens the nullable activity column from 12 to 120 characters, matching meter codes. SQLite already accepts the full text. No grants or payments are rewritten. Apply migrations before starting upgraded writers. Keep a verified backup and allow for the PostgreSQL table lock. The schema downgrade refuses to shorten existing long codes.
+Use the [database instructions](../README.md#postgresql-container-rehearsal) with a new disposable database. The PostgreSQL migration [billing_activity_meter_units](../apps/api/src/db/migrations/20261231000100_billing_activity_meter_units.ts) widens the nullable activity column from 12 to 120 characters, matching meter codes. SQLite already accepts the full text. No grants or payments are rewritten. Apply migrations before starting upgraded writers. Keep a verified backup and allow for the PostgreSQL table lock. The schema downgrade refuses to shorten existing long codes.
 
 ### Recover after the migration
 

@@ -16,9 +16,11 @@ export class StripeEventPolicy {
   static localRecordExpectation(eventType: string): 'required' | 'not_ingested' {
     if (this.handles(eventType)) return 'required';
 
-    // These signals duplicate checkout/invoice state and have no Billing ingestion handler.
+    // Customer profile changes and redundant checkout/invoice signals have no ingestion handler.
     // New or otherwise unknown types remain actionable until explicitly reviewed here.
     return [
+      'customer.created',
+      'customer.updated',
       'charge.succeeded',
       'charge.updated',
       'payment_intent.created',
