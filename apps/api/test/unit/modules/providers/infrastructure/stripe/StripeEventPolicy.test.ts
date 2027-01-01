@@ -18,7 +18,10 @@ const handledTypes = [
   'charge.dispute.updated',
   'charge.dispute.closed'
 ];
-const notIngestedTypes = ['charge.succeeded', 'charge.updated', 'payment_intent.created', 'payment_intent.succeeded'];
+const notIngestedTypes = [
+  'customer.created', 'customer.updated',
+  'charge.succeeded', 'charge.updated', 'payment_intent.created', 'payment_intent.succeeded'
+];
 
 describe('StripeEventPolicy', () => {
   describe('handles', () => {
@@ -48,7 +51,9 @@ describe('StripeEventPolicy', () => {
       });
     }
 
-    for (const eventType of ['future.event', 'payment_intent.payment_failed', 'charge.failed', '']) {
+    for (const eventType of [
+      'customer.deleted', 'customer.future', 'future.event', 'payment_intent.payment_failed', 'charge.failed', ''
+    ]) {
       it(`keeps unknown/unreviewed event type ${eventType} actionable`, () => {
         expect(StripeEventPolicy.localRecordExpectation(eventType)).to.equal('required');
       });
